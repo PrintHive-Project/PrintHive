@@ -1,0 +1,56 @@
+# Dependencies
+node_modules/
+.pnp/
+.pnp.js
+
+# Build Outputs
+dist/
+build/
+.next/
+out/
+*.tsbuildinfo
+
+# Environment & Secrets (STRENG VERBOTEN IN GIT)
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+*.pem
+*.key
+
+# 3D Binaries & Slicing Files (Verhindert Repo-Aufblaehen)
+*.stl
+*.obj
+*.gcode
+*.step
+*.stp
+*.3mf
+*.ply
+*.blend
+*.blend1
+
+# Ausnahme: Minimale standardisierte Test-Cubes unter packages/test-assets
+!packages/test-assets/*.stl
+!packages/test-assets/*.obj
+
+# Local Storage & Uploads
+uploads/
+storage/
+temp/
+*.log
+
+# Docker Volumes & DB
+postgres_data/
+minio_data/
+
+# OS Files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDEs
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/

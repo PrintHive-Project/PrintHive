@@ -1,0 +1,73 @@
+# PrintHive - Web-Plattform fuer On-Demand 3D-Druck
+
+> **Schulfach**: SWP / PRE | **Klasse**: 3AHWII | **Schuljahr**: 2026/27 | **HTL Spengergasse**  
+> **Auftraggeber**: Prof. Bierbamer | **Projektleiter**: Eric Morgenthaler | **Backend & Architektur**: Roger Avdiyskiy
+
+---
+
+## 1. Schnellstart fuer Entwickler
+
+### Voraussetzungen
+- **Node.js**: Version 20 LTS
+- **npm**: Version 10+
+- **Docker & Docker Compose**: Fuer lokale Datenbank (PostgreSQL) und S3-Speicher (MinIO)
+
+### Installation & Lokaler Start
+```bash
+# 1. Repository klonen (nach Einladung)
+git clone https://github.com/roger-avdiyskiy/printhive.git
+cd printhive
+
+# 2. Abhaengigkeiten im gesamten Monorepo installieren
+npm install
+
+# 3. Umgebungsvariablen initialisieren
+cp .env.example .env
+
+# 4. Lokale Infrastruktur starten (PostgreSQL, MinIO, Adminer)
+npm run docker:up
+
+# 5. Entwicklungs-Server starten
+# Frontend (Next.js & Three.js):
+npm run dev
+
+# Backend API (Express):
+npm run dev:api
+```
+
+---
+
+## 2. Ports & Lokale Dienste
+
+| Dienst | URL / Port | Beschreibung | Standard-Zugangsdaten |
+| :--- | :--- | :--- | :--- |
+| **Frontend Web** | `http://localhost:3000` | Next.js Benutzeroberflaeche & 3D-Viewer | - |
+| **Backend API** | `http://localhost:5000` | Express REST-API (`/api/v1/health`) | - |
+| **PostgreSQL DB** | `localhost:5432` | Relationale Datenbank `printhive_db` | User: `printhive_user` / PW: `printhive_dev_password` |
+| **MinIO Console** | `http://localhost:9001` | S3 Web-Interface fuer 3D-Uploads | User: `minio_admin` / PW: `minio_dev_password` |
+| **Adminer** | `http://localhost:8080` | Datenbank-Verwaltung im Webbrowser | System: `PostgreSQL` / Server: `postgres` |
+
+---
+
+## 3. Teamrollen & Zustaendigkeiten
+
+- **Eric Morgenthaler**: Projektleiter (Gesamtleitung, Organisation, Release-Freigabe, Co-Admin)
+- **Roger Avdiyskiy**: Backend & Infrastruktur (REST-API, PostgreSQL, MinIO, Server-Admin & Owner)
+- **Nicolai Djambazov-Bichler**: Frontend & 3D-Viewer (Next.js, Three.js STL-Rendering)
+- **David Kovats**: 3D-Pipeline & Slicing (Mesh-Validierung, Volumenberechnung, Preiskalkulation)
+- **Yasin Sadeqi**: Qualitaetssicherung & Testing (Jest/Vitest, CI/CD, Bug-Tracking)
+
+---
+
+## 4. Git-Regeln & Branch-Workflow
+1. **Niemals direkt auf `main` pushen**: Der `main`-Branch ist geschuetzt.
+2. **Feature-Branches erstellen**: `git checkout -b feat/<kuerzel>-<beschreibung>`
+3. **Pull Requests (PR)**: Mindestens 1 Review erforderlich (Roger/David fuer Backend, Nicolai/Eric fuer Frontend, Yasin fuer QA).
+4. **Keine 3D-Binaerdateien (> 1 MB) in Git**: Testmodelle gehoeren ausschliesslich in `packages/test-assets/`. Echte Uploads laufen ueber den MinIO-Speicher oder Rogers Server.
+5. **Strikte Typografie**: Ausschließlich Standard-ASCII-Minus `-` verwenden.
+
+---
+
+## 5. Dokumentation fuer KIs & Assistenten
+Alle technischen Spezifikationen, Architekturdiagramme und Sicherheitsrichtlinien befinden sich im Ordner:
+-> **[.ai/](.ai/)**

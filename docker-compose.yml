@@ -1,0 +1,45 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: printhive-postgres
+    restart: always
+    environment:
+      POSTGRES_USER: printhive_user
+      POSTGRES_PASSWORD: printhive_dev_password
+      POSTGRES_DB: printhive_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U printhive_user -d printhive_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  minio:
+    image: minio/minio:latest
+    container_name: printhive-minio
+    restart: always
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minio_admin
+      MINIO_ROOT_PASSWORD: minio_dev_password
+    ports:
+      - "9000:9000"   # S3 API
+      - "9001:9001"   # MinIO Web Console UI
+    volumes:
+      - minio_data:/data
+
+  adminer:
+    image: adminer:latest
+    container_name: printhive-adminer
+    restart: always
+    ports:
+      - "8080:8080"   # DB Web Interface fuer David, Nicolai und Yasin
+
+volumes:
+  postgres_data:
+  minio_data:

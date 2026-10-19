@@ -1,0 +1,34 @@
+name: PrintHive CI Pipeline
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  validate:
+    name: Lint, Typecheck & Test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js v20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Typecheck Shared Types
+        run: npm run typecheck --workspace=packages/shared-types
+
+      - name: Typecheck Backend API
+        run: npm run typecheck --workspace=apps/api
+
+      - name: Run Tests
+        run: npm run test --workspaces --if-present

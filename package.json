@@ -1,0 +1,31 @@
+{
+  "name": "printhive-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "PrintHive - Web-Plattform fuer On-Demand 3D-Druck (3AHWII, SWP 2026/27)",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "dev": "npm run dev --workspace=apps/web",
+    "dev:api": "npm run dev --workspace=apps/api",
+    "docker:up": "docker compose up -d",
+    "docker:down": "docker compose down",
+    "docker:logs": "docker compose logs -f"
+  },
+  "keywords": [
+    "3d-printing",
+    "nextjs",
+    "threejs",
+    "express",
+    "postgresql",
+    "printhive"
+  ],
+  "author": "Roger Avdiyskiy & Eric Morgenthaler",
+  "license": "UNLICENSED"
+}
