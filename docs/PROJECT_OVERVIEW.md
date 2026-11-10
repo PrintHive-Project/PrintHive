@@ -1,4 +1,4 @@
-# PrintHive - Projektuebersicht fuer KIs & Entwickler
+# PrintHive - Projektuebersicht & Spezifikation
 
 ## Projekt-Stammdaten
 - **Projektname**: PrintHive

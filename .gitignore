@@ -54,3 +54,12 @@ desktop.ini
 !.vscode/extensions.json
 !.vscode/settings.json
 .idea/
+
+# AI, Agent Files & Private Tooling (Strict Air-Gap)
+.agents/
+.agent/
+.gemini/
+GEMINI.md
+AGENTS.md
+*.bak
+

@@ -68,6 +68,6 @@ npm run dev:api
 
 ---
 
-## 5. Dokumentation fuer KIs & Assistenten
+## 5. Projektdokumentation
 Alle technischen Spezifikationen, Architekturdiagramme und Sicherheitsrichtlinien befinden sich im Ordner:
--> **[.ai/](.ai/)**
+-> **[docs/](docs/)**
