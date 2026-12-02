@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2048%2048%22%20fill%3D%22none%22%3E%3Cpath%20d%3D%22M24%203.5%2041.8%2013.75v20.5L24%2044.5%206.2%2034.25v-20.5z%22%20stroke%3D%22%232563eb%22%20stroke-width%3D%223.6%22%20stroke-linejoin%3D%22round%22%2F%3E%3Crect%20x%3D%2220%22%20y%3D%229%22%20width%3D%228%22%20height%3D%226%22%20rx%3D%221%22%20fill%3D%22%232563eb%22%2F%3E%3Cpath%20d%3D%22M19.5%2015.5h9L25.2%2021h-2.4z%22%20fill%3D%22%23f59e0b%22%2F%3E%3Cpath%20d%3D%22M24%2022.5%2033%2027.5%2024%2032.5%2015%2027.5z%22%20fill%3D%22%23f59e0b%22%2F%3E%3Cpath%20d%3D%22M15%2027.5%2024%2032.5v10L15%2037.5z%22%20fill%3D%22%232563eb%22%2F%3E%3Cpath%20d%3D%22M33%2027.5%2024%2032.5v10L33%2037.5z%22%20fill%3D%22%231e40af%22%2F%3E%3Cpath%20d%3D%22M15%2027.5%2024%2032.5%2033%2027.5M24%2032.5v10%22%20stroke%3D%22%23fff%22%20stroke-width%3D%221.1%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E">
   <title>PrintHive – 3D-Druck on Demand</title>
   <style>
     :root {
@@ -74,8 +75,8 @@
       font-size: 1.45rem; font-weight: 800; letter-spacing: -0.5px;
       text-decoration: none; color: var(--blue);
     }
-    .logo span { color: var(--amber); }
-    .logo svg { width: 34px; height: 34px; }
+    .logo .hive { color: var(--amber); }
+    .logo svg { width: 38px; height: 38px; flex-shrink: 0; }
 
     .header-actions { margin-left: auto; display: flex; align-items: center; gap: 10px; }
     .user-chip {
@@ -346,8 +347,48 @@
     .check-badge.warn { color: var(--amber-dark); }
     .check-badge.error { color: var(--red); }
 
+    /* ---------- Admin-Seitenleiste (nur Betreiber) ---------- */
+    .layout { flex: 1; display: flex; width: 100%; }
+    .layout main { min-width: 0; }
+    .admin-sidebar {
+      position: sticky; top: 73px; align-self: flex-start;
+      width: 250px; flex-shrink: 0; height: calc(100vh - 73px); overflow-y: auto;
+      background: var(--surface); border-right: 1px solid var(--border);
+      padding: 22px 14px; display: flex; flex-direction: column; gap: 4px;
+    }
+    .admin-sidebar[hidden] { display: none; }
+    .admin-sidebar .side-title {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin: 0 10px 10px;
+    }
+    .admin-sidebar .side-title .role-tag { text-transform: none; letter-spacing: 0; }
+    .admin-sidebar a {
+      display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 10px;
+      color: var(--text); text-decoration: none; font-weight: 500; transition: background 0.2s, color 0.2s;
+    }
+    .admin-sidebar a:hover, .admin-sidebar a.active { background: var(--blue-soft); color: var(--blue); }
+    .admin-sidebar a svg { width: 20px; height: 20px; flex-shrink: 0; }
+    .admin-sidebar a .count { margin-left: auto; background: #f3f4f6; color: var(--muted); font-size: 0.75rem; padding: 1px 8px; border-radius: 999px; }
+    .admin-sidebar .side-sep { height: 1px; background: var(--border); margin: 12px 6px; }
+
+    /* ---------- Benutzerverwaltung ---------- */
+    .pw-cell { font-family: Consolas, "Courier New", monospace; }
+    .toggle { display: inline-flex; align-items: center; gap: 8px; font-size: 0.9rem; font-weight: 600; cursor: pointer; }
+    .panel-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 14px; }
+    .panel-head h2 { margin: 0; flex: 1; }
+    .you-tag { font-size: 0.7rem; background: var(--blue-soft); color: var(--blue); padding: 2px 8px; border-radius: 999px; margin-left: 6px; }
+
+    /* ---------- Bestätigungsdialog ---------- */
+    .confirm { max-width: 440px; }
+    .confirm p { color: var(--muted); margin: 10px 0 20px; line-height: 1.5; }
+    .confirm .actions { display: flex; justify-content: flex-end; gap: 10px; }
+    .btn-danger-solid { background: var(--red); color: #fff; border-color: var(--red); }
+    .btn-danger-solid:hover { background: #b91c1c; border-color: #b91c1c; }
+
     /* ---------- Konto ---------- */
     .account-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; align-items: start; }
+    .danger-panel { border-color: #fecaca; }
+    .danger-panel h2 { color: var(--red); }
 
     /* ---------- Modal ---------- */
     .modal-bg {
@@ -388,6 +429,7 @@
       .stats { grid-template-columns: repeat(3, 1fr); }
       .choice { min-height: 0; padding: 32px 22px 28px; }
       .viewer-wrap { height: 380px; }
+      .admin-sidebar { display: none; }   /* auf kleinen Bildschirmen über das ☰-Menü */
     }
     @media (max-width: 560px) {
       header { padding: 12px 16px; }
@@ -418,12 +460,16 @@
       <span class="bars"></span>
     </button>
     <a href="#/" class="logo" aria-label="PrintHive Startseite">
-      <svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
-        <path d="M20 2 36 11v18L20 38 4 29V11z" fill="#2563eb"/>
-        <path d="M20 9 30 14.5v11L20 31l-10-5.5v-11z" fill="#fff"/>
-        <path d="M15 14h10v4h-3l-2 5-2-5h-3z" fill="#f59e0b"/>
+      <svg viewBox="0 0 48 48" fill="none" aria-hidden="true">
+        <path d="M24 3.5 41.8 13.75v20.5L24 44.5 6.2 34.25v-20.5z" stroke="#2563eb" stroke-width="3.6" stroke-linejoin="round"/>
+        <rect x="20" y="9" width="8" height="6" rx="1" fill="#2563eb"/>
+        <path d="M19.5 15.5h9L25.2 21h-2.4z" fill="#f59e0b"/>
+        <path d="M24 22.5 33 27.5 24 32.5 15 27.5z" fill="#f59e0b"/>
+        <path d="M15 27.5 24 32.5v10L15 37.5z" fill="#2563eb"/>
+        <path d="M33 27.5 24 32.5v10L33 37.5z" fill="#1e40af"/>
+        <path d="M15 27.5 24 32.5 33 27.5M24 32.5v10" stroke="#fff" stroke-width="1.1" stroke-linejoin="round"/>
       </svg>
-      Print<span>Hive</span>
+      <span class="logo-text">Print<span class="hive">Hive</span></span>
     </a>
     <div class="header-actions" id="headerActions"></div>
   </header>
@@ -433,12 +479,16 @@
   <aside class="side-menu" id="sideMenu" aria-hidden="true">
     <div class="side-menu-head">
       <a href="#/" class="logo">
-        <svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
-          <path d="M20 2 36 11v18L20 38 4 29V11z" fill="#2563eb"/>
-          <path d="M20 9 30 14.5v11L20 31l-10-5.5v-11z" fill="#fff"/>
-          <path d="M15 14h10v4h-3l-2 5-2-5h-3z" fill="#f59e0b"/>
-        </svg>
-        Print<span>Hive</span>
+        <svg viewBox="0 0 48 48" fill="none" aria-hidden="true">
+        <path d="M24 3.5 41.8 13.75v20.5L24 44.5 6.2 34.25v-20.5z" stroke="#2563eb" stroke-width="3.6" stroke-linejoin="round"/>
+        <rect x="20" y="9" width="8" height="6" rx="1" fill="#2563eb"/>
+        <path d="M19.5 15.5h9L25.2 21h-2.4z" fill="#f59e0b"/>
+        <path d="M24 22.5 33 27.5 24 32.5 15 27.5z" fill="#f59e0b"/>
+        <path d="M15 27.5 24 32.5v10L15 37.5z" fill="#2563eb"/>
+        <path d="M33 27.5 24 32.5v10L33 37.5z" fill="#1e40af"/>
+        <path d="M15 27.5 24 32.5 33 27.5M24 32.5v10" stroke="#fff" stroke-width="1.1" stroke-linejoin="round"/>
+      </svg>
+        <span class="logo-text">Print<span class="hive">Hive</span></span>
       </a>
       <button class="close-btn" id="closeBtn" aria-label="Menü schließen">&times;</button>
     </div>
@@ -468,10 +518,37 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V10M10 21V4M16 21v-7M22 21H2"/></svg>
           Auftragsverwaltung
         </a>
+        <a href="#/benutzer" data-route="benutzer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-5.5 7-5.5s7 2 7 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c2.4.6 4 2.3 4 5.2"/></svg>
+          Benutzerverwaltung
+        </a>
       </div>
     </nav>
 
     <div class="menu-footer">© 2026 PrintHive · HTL Spengergasse</div>
+  </aside>
+
+  <div class="layout">
+  <!-- ===== Admin-Seitenleiste (nur für Betreiber sichtbar) ===== -->
+  <aside class="admin-sidebar" id="adminSidebar" aria-label="Admin-Menü" hidden>
+    <div class="side-title">Admin <span class="role-tag">Betreiber</span></div>
+    <a href="#/betreiber" data-route="betreiber">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V10M10 21V4M16 21v-7M22 21H2"/></svg>
+      Auftragsverwaltung <span class="count" id="sideCountOrders">0</span>
+    </a>
+    <a href="#/benutzer" data-route="benutzer">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-5.5 7-5.5s7 2 7 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c2.4.6 4 2.3 4 5.2"/></svg>
+      Benutzerverwaltung <span class="count" id="sideCountUsers">0</span>
+    </a>
+    <div class="side-sep"></div>
+    <a href="#/" data-route="">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V21H3z"/><path d="M9 21v-6h6v6"/></svg>
+      Startseite
+    </a>
+    <a href="#/konto" data-route="konto">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
+      Mein Konto
+    </a>
   </aside>
 
   <!-- ===== Inhalt ===== -->
@@ -648,6 +725,30 @@
       </div>
     </section>
 
+    <!-- ===== Betreiber: Benutzerverwaltung ===== -->
+    <section class="view" data-view="users">
+      <div class="page-head">
+        <h1>Benutzerverwaltung</h1>
+        <p>Alle registrierten Konten mit ihren Anmeldedaten. Kundenkonten können hier gelöscht werden.</p>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <h2 id="usersTitle">Konten</h2>
+          <label class="toggle"><input type="checkbox" id="showPasswords"> Passwörter anzeigen</label>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th><th>E-Mail</th><th>Passwort</th><th>Rolle</th><th>Aufträge</th><th>Registriert</th><th></th>
+              </tr>
+            </thead>
+            <tbody id="usersTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
     <!-- ===== Anmelden ===== -->
     <section class="view" data-view="login">
       <div class="auth-box">
@@ -746,10 +847,24 @@
             <p style="color:var(--muted);margin-bottom:14px">Du wirst auf diesem Gerät abgemeldet.</p>
             <button class="btn btn-danger" id="logoutBtn" type="button">Abmelden</button>
           </div>
+          <form class="panel danger-panel" id="deleteAccountForm">
+            <h2>Konto löschen</h2>
+            <div id="deleteAccountBody">
+              <p style="color:var(--muted);margin-bottom:14px">Dein Konto und alle deine Aufträge werden endgültig gelöscht. Das kann nicht rückgängig gemacht werden.</p>
+              <div class="field">
+                <label for="deletePw">Zur Bestätigung Passwort eingeben</label>
+                <input type="password" id="deletePw" autocomplete="current-password" required>
+              </div>
+              <div class="form-error" id="deleteError"></div>
+              <button type="submit" class="btn btn-danger-solid">Konto endgültig löschen</button>
+            </div>
+            <p id="deleteAccountLocked" style="color:var(--muted)" hidden>Das Betreiberkonto kann nicht gelöscht werden.</p>
+          </form>
         </div>
       </div>
     </section>
   </main>
+  </div>
 
   <footer>© 2026 PrintHive – Web-Plattform für On-Demand 3D-Druck · HTL Spengergasse</footer>
 
@@ -764,6 +879,18 @@
           <div class="loading" id="modalLoading"><div class="spinner"></div><span>Modell wird geladen …</span></div>
         </div>
         <div id="modalInfo"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Bestätigungsdialog ===== -->
+  <div class="modal-bg" id="confirmModal" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal confirm">
+      <h2 id="confirmTitle"></h2>
+      <p id="confirmText"></p>
+      <div class="actions">
+        <button class="btn" type="button" id="confirmCancel">Abbrechen</button>
+        <button class="btn btn-danger-solid" type="button" id="confirmOk">Löschen</button>
       </div>
     </div>
   </div>
@@ -837,6 +964,15 @@
           const req = db.transaction("files").objectStore("files").get(key);
           req.onsuccess = () => resolve(req.result);
           req.onerror = () => reject(req.error);
+        });
+      },
+      async delete(key) {
+        const db = await this.open();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction("files", "readwrite");
+          tx.objectStore("files").delete(key);
+          tx.oncomplete = resolve;
+          tx.onerror = () => reject(tx.error);
         });
       },
     };
@@ -932,6 +1068,29 @@
       // GET /api/orders/:id/file
       async getFile(id) { try { return await fileDB.get(id); } catch { return null; } },
       userName(id) { return store.get("users", []).find((u) => u.id === id)?.name || "Unbekannt"; },
+      // GET /api/users  (nur Betreiber)
+      async allUsers() { return store.get("users", []); },
+      // DELETE /api/users/:id  (Betreiber) – löscht das Konto samt Aufträgen und Dateien
+      async deleteUser(id) {
+        const users = store.get("users", []);
+        const u = users.find((x) => x.id === id);
+        if (!u) throw new Error("Konto nicht gefunden.");
+        if (u.role === "betreiber") throw new Error("Das Betreiberkonto kann nicht gelöscht werden.");
+        store.set("users", users.filter((x) => x.id !== id));
+        const orders = store.get("orders", []);
+        for (const o of orders.filter((x) => x.userId === id)) {
+          try { await fileDB.delete(o.id); } catch { /* Datei-Speicher nicht verfügbar */ }
+        }
+        store.set("orders", orders.filter((x) => x.userId !== id));
+        if (store.get("session", null) === id) store.set("session", null);
+      },
+      // DELETE /api/users/me  (Passwort zur Bestätigung)
+      async deleteMe(password) {
+        const me = api.me();
+        if (me.role === "betreiber") throw new Error("Das Betreiberkonto kann nicht gelöscht werden.");
+        if (me.password !== password) throw new Error("Das Passwort ist falsch.");
+        await api.deleteUser(me.id);
+      },
     };
 
     /* =========================================================
@@ -1212,7 +1371,8 @@
     $("sideNav").addEventListener("click", (e) => { if (e.target.closest("a")) closeMenu(); });
     document.addEventListener("keydown", (e) => {
       if (e.key !== "Escape") return;
-      if ($("orderModal").classList.contains("show")) closeModal();
+      if ($("confirmModal").classList.contains("show")) closeConfirm(false);
+      else if ($("orderModal").classList.contains("show")) closeModal();
       else closeMenu();
     });
 
@@ -1238,6 +1398,8 @@
           <a href="#/registrieren" data-route="registrieren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="8" r="4"/><path d="M2 21c0-4 4-6 8-6M19 14v6M16 17h6"/></svg>Registrieren</a>`;
       }
       $("menuAdmin").hidden = user?.role !== "betreiber";
+      $("adminSidebar").hidden = user?.role !== "betreiber";
+      updateSidebarCounts();
       $("accountChoice").href = user ? "#/konto" : "#/login?next=konto";
       $("orderLoginHint").hidden = !!user;
       updateOrderButton();
@@ -1260,6 +1422,7 @@
       "hochladen": { view: "upload", render: renderUploadView },
       "auftraege": { view: "orders", render: renderOrders, auth: true },
       "betreiber": { view: "admin", render: renderAdmin, auth: true, role: "betreiber" },
+      "benutzer": { view: "users", render: renderUsers, auth: true, role: "betreiber" },
       "login": { view: "login", guestOnly: true },
       "registrieren": { view: "register", guestOnly: true },
       "konto": { view: "account", render: renderAccount, auth: true },
@@ -1282,7 +1445,7 @@
       if (def.guestOnly && user) { location.hash = "#/" + (params.get("next") || ""); return; }
 
       document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.dataset.view === def.view));
-      document.querySelectorAll("#sideNav a[data-route]").forEach((a) => a.classList.toggle("active", a.dataset.route === route));
+      document.querySelectorAll("#sideNav a[data-route], #adminSidebar a[data-route]").forEach((a) => a.classList.toggle("active", a.dataset.route === route));
 
       // "next"-Parameter zwischen Login und Registrierung weitergeben
       const next = params.get("next");
@@ -1290,6 +1453,7 @@
       $("toLogin").href = "#/login" + (next ? "?next=" + next : "");
 
       def.render?.(params);
+      if (user?.role === "betreiber") updateSidebarCounts();
       window.scrollTo(0, 0);
     }
     window.addEventListener("hashchange", router);
@@ -1334,7 +1498,30 @@
         <dt>Mitglied seit</dt><dd>${fmtDate(user.createdAt)}</dd>`;
       $("accountError").textContent = "";
       $("passwordError").textContent = "";
+      $("deleteError").textContent = "";
+      $("deletePw").value = "";
+      const locked = user.role === "betreiber";
+      $("deleteAccountBody").hidden = locked;
+      $("deleteAccountLocked").hidden = !locked;
+      $("deletePw").required = !locked;
     }
+
+    $("deleteAccountForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      $("deleteError").textContent = "";
+      const me = api.me();
+      if (me.role === "betreiber") return;
+      if (me.password !== $("deletePw").value) { $("deleteError").textContent = "Das Passwort ist falsch."; return; }
+      const ok = await askConfirm("Konto löschen?", "Dein Konto und alle deine Aufträge werden endgültig gelöscht.");
+      if (!ok) return;
+      try {
+        await api.deleteMe($("deletePw").value);
+        e.target.reset();
+        toast("Dein Konto wurde gelöscht.", "success");
+        renderAuthUI();
+        location.hash = "#/";
+      } catch (err) { $("deleteError").textContent = err.message; }
+    });
 
     $("accountForm").addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -1582,6 +1769,76 @@
       toast(`${sel.dataset.status}: Status auf „${sel.value}“ gesetzt.`, "success");
       renderAdmin();
     });
+
+    /* =========================================================
+       Benutzerverwaltung (Betreiber)
+       ========================================================= */
+    function updateSidebarCounts() {
+      $("sideCountOrders").textContent = store.get("orders", []).length;
+      $("sideCountUsers").textContent = store.get("users", []).length;
+    }
+
+    async function renderUsers() {
+      const users = await api.allUsers();
+      const orders = store.get("orders", []);
+      const me = api.me();
+      const showPw = $("showPasswords").checked;
+      $("usersTitle").textContent = `Konten (${users.length})`;
+
+      $("usersTable").innerHTML = users.map((u) => {
+        const isAdmin = u.role === "betreiber";
+        const n = orders.filter((o) => o.userId === u.id).length;
+        return `
+          <tr>
+            <td><strong>${esc(u.name)}</strong>${u.id === me?.id ? '<span class="you-tag">Du</span>' : ""}</td>
+            <td>${esc(u.email)}</td>
+            <td class="pw-cell">${showPw ? esc(u.password) : "••••••••"}</td>
+            <td>${isAdmin ? '<span class="role-tag">Betreiber</span>' : "Kunde"}</td>
+            <td>${n}</td>
+            <td>${fmtDate(u.createdAt)}</td>
+            <td>${isAdmin
+              ? '<button class="btn btn-sm" disabled title="Das Betreiberkonto kann nicht gelöscht werden">Geschützt</button>'
+              : `<button class="btn btn-sm btn-danger" data-delete-user="${esc(u.id)}">Löschen</button>`}</td>
+          </tr>`;
+      }).join("");
+      updateSidebarCounts();
+    }
+
+    $("showPasswords").addEventListener("change", renderUsers);
+
+    $("usersTable").addEventListener("click", async (e) => {
+      const b = e.target.closest("[data-delete-user]");
+      if (!b) return;
+      const u = store.get("users", []).find((x) => x.id === b.dataset.deleteUser);
+      if (!u) return;
+      const ok = await askConfirm(`Konto „${u.name}“ löschen?`, `Das Konto ${u.email} und alle zugehörigen Aufträge werden endgültig gelöscht.`);
+      if (!ok) return;
+      try {
+        await api.deleteUser(u.id);
+        toast(`Konto „${u.name}“ wurde gelöscht.`, "success");
+      } catch (err) { toast(err.message, "error"); }
+      renderUsers();
+    });
+
+    /* =========================================================
+       Bestätigungsdialog
+       ========================================================= */
+    let confirmResolve = null;
+    function askConfirm(title, text) {
+      $("confirmTitle").textContent = title;
+      $("confirmText").textContent = text;
+      $("confirmModal").classList.add("show");
+      $("confirmCancel").focus();
+      return new Promise((resolve) => { confirmResolve = resolve; });
+    }
+    function closeConfirm(result) {
+      $("confirmModal").classList.remove("show");
+      confirmResolve?.(result);
+      confirmResolve = null;
+    }
+    $("confirmOk").addEventListener("click", () => closeConfirm(true));
+    $("confirmCancel").addEventListener("click", () => closeConfirm(false));
+    $("confirmModal").addEventListener("click", (e) => { if (e.target === $("confirmModal")) closeConfirm(false); });
 
     /* =========================================================
        Auftrags-Details (Modal mit 3D-Ansicht)
