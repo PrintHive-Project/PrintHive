@@ -1,0 +1,1914 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2048%2048%22%20fill%3D%22none%22%3E%3Cpath%20d%3D%22M24%203.5%2041.8%2013.75v20.5L24%2044.5%206.2%2034.25v-20.5z%22%20stroke%3D%22%232563eb%22%20stroke-width%3D%223.6%22%20stroke-linejoin%3D%22round%22%2F%3E%3Crect%20x%3D%2220%22%20y%3D%229%22%20width%3D%228%22%20height%3D%226%22%20rx%3D%221%22%20fill%3D%22%232563eb%22%2F%3E%3Cpath%20d%3D%22M19.5%2015.5h9L25.2%2021h-2.4z%22%20fill%3D%22%23f59e0b%22%2F%3E%3Cpath%20d%3D%22M24%2022.5%2033%2027.5%2024%2032.5%2015%2027.5z%22%20fill%3D%22%23f59e0b%22%2F%3E%3Cpath%20d%3D%22M15%2027.5%2024%2032.5v10L15%2037.5z%22%20fill%3D%22%232563eb%22%2F%3E%3Cpath%20d%3D%22M33%2027.5%2024%2032.5v10L33%2037.5z%22%20fill%3D%22%231e40af%22%2F%3E%3Cpath%20d%3D%22M15%2027.5%2024%2032.5%2033%2027.5M24%2032.5v10%22%20stroke%3D%22%23fff%22%20stroke-width%3D%221.1%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E">
+  <title>PrintHive – 3D-Druck on Demand</title>
+  <style>
+    :root {
+      --blue: #2563eb;
+      --blue-dark: #1e40af;
+      --blue-soft: #eef2ff;
+      --amber: #f59e0b;
+      --amber-dark: #d97706;
+      --green: #16a34a;
+      --green-soft: #dcfce7;
+      --red: #dc2626;
+      --red-soft: #fee2e2;
+      --yellow-soft: #fef3c7;
+      --bg: #f6f7fb;
+      --surface: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --shadow: 0 10px 30px rgba(17, 24, 39, 0.08);
+      --radius: 18px;
+      --menu-width: 290px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    a { color: var(--blue); }
+
+    /* ---------- Header ---------- */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 14px 24px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .menu-btn {
+      width: 44px; height: 44px;
+      border: none; border-radius: 12px;
+      background: transparent; cursor: pointer;
+      display: grid; place-items: center;
+      transition: background 0.2s;
+    }
+    .menu-btn:hover { background: var(--blue-soft); }
+    .menu-btn:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+    .menu-btn .bars, .menu-btn .bars::before, .menu-btn .bars::after {
+      display: block; width: 22px; height: 2.5px; border-radius: 2px;
+      background: var(--text); position: relative;
+    }
+    .menu-btn .bars::before, .menu-btn .bars::after { content: ""; position: absolute; left: 0; }
+    .menu-btn .bars::before { top: -7px; }
+    .menu-btn .bars::after { top: 7px; }
+
+    .logo {
+      display: flex; align-items: center; gap: 10px;
+      font-size: 1.45rem; font-weight: 800; letter-spacing: -0.5px;
+      text-decoration: none; color: var(--blue);
+    }
+    .logo .hive { color: var(--amber); }
+    .logo svg { width: 38px; height: 38px; flex-shrink: 0; }
+
+    .header-actions { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+    .user-chip {
+      display: flex; align-items: center; gap: 8px;
+      font-weight: 600; font-size: 0.95rem; text-decoration: none; color: var(--text);
+      padding: 6px 12px 6px 6px; border-radius: 999px; border: 1px solid var(--border);
+    }
+    .user-chip .avatar {
+      width: 30px; height: 30px; border-radius: 50%;
+      background: var(--blue); color: #fff; display: grid; place-items: center; font-size: 0.85rem;
+    }
+    .role-tag { font-size: 0.7rem; background: var(--amber); color: #fff; padding: 2px 8px; border-radius: 999px; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 9px 18px; border-radius: 10px;
+      font: inherit; font-weight: 600; font-size: 0.95rem;
+      cursor: pointer; border: 1px solid var(--border);
+      background: var(--surface); color: var(--text); text-decoration: none;
+      transition: background 0.2s, border-color 0.2s, opacity 0.2s;
+    }
+    .btn:hover { border-color: var(--blue); }
+    .btn-primary { background: var(--blue); color: #fff; border-color: var(--blue); }
+    .btn-primary:hover { background: var(--blue-dark); }
+    .btn-danger { color: var(--red); }
+    .btn-danger:hover { border-color: var(--red); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-lg { padding: 13px 22px; font-size: 1.05rem; width: 100%; }
+    .btn-sm { padding: 6px 12px; font-size: 0.85rem; }
+
+    /* ---------- Seitenmenü ---------- */
+    .overlay {
+      position: fixed; inset: 0; background: rgba(17, 24, 39, 0.45);
+      opacity: 0; visibility: hidden; transition: opacity 0.3s, visibility 0.3s; z-index: 90;
+    }
+    .side-menu {
+      position: fixed; top: 0; left: 0; height: 100%;
+      width: var(--menu-width); max-width: 85vw;
+      background: var(--surface); box-shadow: 4px 0 30px rgba(0, 0, 0, 0.15);
+      transform: translateX(-100%); transition: transform 0.3s ease;
+      z-index: 100; display: flex; flex-direction: column; padding: 18px 16px; overflow-y: auto;
+    }
+    body.menu-open .side-menu { transform: translateX(0); }
+    body.menu-open .overlay { opacity: 1; visibility: visible; }
+    body.menu-open { overflow: hidden; }
+
+    .side-menu-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; padding: 0 6px; }
+    .close-btn {
+      width: 38px; height: 38px; border: none; border-radius: 10px; background: transparent;
+      font-size: 1.6rem; line-height: 1; cursor: pointer; color: var(--muted);
+    }
+    .close-btn:hover { background: #f3f4f6; color: var(--text); }
+
+    .side-menu nav { display: flex; flex-direction: column; gap: 4px; }
+    .side-menu .group-title {
+      font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px;
+      color: var(--muted); margin: 16px 10px 6px;
+    }
+    .side-menu nav a {
+      display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 10px;
+      color: var(--text); text-decoration: none; font-weight: 500; transition: background 0.2s, color 0.2s;
+    }
+    .side-menu nav a:hover, .side-menu nav a.active { background: var(--blue-soft); color: var(--blue); }
+    .side-menu nav a svg { width: 20px; height: 20px; flex-shrink: 0; }
+    .side-menu .menu-footer { margin-top: auto; padding: 18px 10px 0; font-size: 0.8rem; color: var(--muted); }
+
+    /* ---------- Allgemein ---------- */
+    main { flex: 1; width: 100%; max-width: 1200px; margin: 0 auto; padding: 40px 24px 72px; }
+    .view { display: none; }
+    .view.active { display: block; }
+
+    .page-head { margin-bottom: 28px; }
+    .page-head h1 { font-size: clamp(1.6rem, 3.5vw, 2.2rem); font-weight: 800; letter-spacing: -0.5px; }
+    .page-head p { color: var(--muted); margin-top: 6px; }
+
+    .panel {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); box-shadow: var(--shadow); padding: 22px;
+    }
+    .panel h2 { font-size: 1.1rem; margin-bottom: 14px; }
+    .panel + .panel { margin-top: 18px; }
+
+    .demo-note {
+      display: flex; gap: 10px; align-items: flex-start;
+      background: var(--yellow-soft); border: 1px solid #fcd34d; color: #92400e;
+      border-radius: 12px; padding: 10px 14px; font-size: 0.85rem; margin-bottom: 24px;
+    }
+
+    .empty { text-align: center; color: var(--muted); padding: 40px 20px; }
+    .empty svg { width: 48px; height: 48px; margin-bottom: 10px; color: #cbd5e1; }
+
+    /* ---------- Formulare ---------- */
+    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+    .field label { font-weight: 600; font-size: 0.9rem; }
+    .field input, .field select, .field textarea {
+      font: inherit; padding: 10px 12px; border-radius: 10px;
+      border: 1px solid var(--border); background: #fff; color: var(--text);
+    }
+    .field input:focus, .field select:focus, .field textarea:focus {
+      outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+    .field textarea { resize: vertical; min-height: 70px; }
+    .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .form-error { color: var(--red); font-size: 0.9rem; margin-bottom: 12px; min-height: 1em; }
+
+    .auth-box { max-width: 440px; margin: 0 auto; }
+    .auth-box .alt { text-align: center; margin-top: 16px; color: var(--muted); font-size: 0.95rem; }
+
+    /* ---------- Startseite ---------- */
+    .hero { text-align: center; margin: 16px 0 44px; }
+    .hero h1 { font-size: clamp(2rem, 4.5vw, 3.1rem); font-weight: 800; letter-spacing: -1px; line-height: 1.15; }
+    .hero h1 .accent { color: var(--blue); }
+    .hero p { margin: 14px auto 0; color: var(--muted); font-size: 1.15rem; max-width: 640px; }
+
+    .choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+    .choice {
+      position: relative; display: flex; flex-direction: column; align-items: center; text-align: center;
+      padding: 44px 28px 36px; background: var(--surface); border: 2px solid var(--border);
+      border-radius: var(--radius); box-shadow: var(--shadow); text-decoration: none; color: inherit;
+      min-height: 340px; transition: transform 0.25s, border-color 0.25s, box-shadow 0.25s;
+    }
+    .choice:hover { transform: translateY(-6px); border-color: var(--blue); box-shadow: 0 18px 40px rgba(37, 99, 235, 0.15); }
+    .choice:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
+    .choice .icon {
+      width: 108px; height: 108px; display: grid; place-items: center; margin-bottom: 26px;
+      background: var(--blue-soft); color: var(--blue);
+      clip-path: polygon(25% 5%, 75% 5%, 100% 50%, 75% 95%, 25% 95%, 0 50%);
+      transition: background 0.25s, color 0.25s;
+    }
+    .choice:hover .icon { background: var(--blue); color: #fff; }
+    .choice .icon svg { width: 50px; height: 50px; }
+    .choice h2 { font-size: 1.55rem; margin-bottom: 12px; }
+    .choice p { color: var(--muted); line-height: 1.55; flex: 1; }
+    .choice .cta { margin-top: 24px; font-weight: 700; color: var(--blue); }
+    .choice .cta::after { content: " →"; }
+    .choice .badge {
+      position: absolute; top: 16px; right: 16px; background: var(--amber); color: #fff;
+      font-size: 0.75rem; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+    }
+
+    .steps-title { text-align: center; font-size: 1.5rem; margin: 64px 0 24px; }
+    .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; counter-reset: step; }
+    .step { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 20px; }
+    .step::before {
+      counter-increment: step; content: counter(step);
+      display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%;
+      background: var(--amber); color: #fff; font-weight: 800; margin-bottom: 12px;
+    }
+    .step strong { display: block; margin-bottom: 4px; }
+    .step small { color: var(--muted); line-height: 1.5; }
+
+    /* ---------- Upload / Viewer ---------- */
+    .upload-grid { display: grid; grid-template-columns: 1.5fr 1fr; gap: 22px; align-items: start; }
+
+    .viewer-wrap {
+      position: relative; height: 520px; border-radius: var(--radius); overflow: hidden;
+      background: #f1f4fb; border: 1px solid var(--border); box-shadow: var(--shadow);
+    }
+    .viewer-wrap canvas { display: block; width: 100%; height: 100%; }
+    .viewer-hint {
+      position: absolute; left: 12px; bottom: 12px; font-size: 0.8rem; color: var(--muted);
+      background: rgba(255, 255, 255, 0.85); padding: 5px 10px; border-radius: 8px; pointer-events: none;
+    }
+    .viewer-toolbar { position: absolute; right: 12px; top: 12px; display: flex; gap: 8px; }
+
+    .dropzone {
+      position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; gap: 10px; padding: 24px; cursor: pointer;
+      border: 3px dashed #c7d2fe; border-radius: var(--radius); background: #f8faff;
+      transition: background 0.2s, border-color 0.2s;
+    }
+    .dropzone:hover, .dropzone.drag { background: var(--blue-soft); border-color: var(--blue); }
+    .dropzone svg { width: 64px; height: 64px; color: var(--blue); }
+    .dropzone strong { font-size: 1.25rem; }
+    .dropzone small { color: var(--muted); }
+    .dropzone.hidden { display: none; }
+
+    .loading {
+      position: absolute; inset: 0; display: none; align-items: center; justify-content: center; gap: 12px;
+      background: rgba(248, 250, 255, 0.92); font-weight: 600;
+    }
+    .loading.show { display: flex; }
+    .spinner {
+      width: 26px; height: 26px; border-radius: 50%;
+      border: 3px solid #c7d2fe; border-top-color: var(--blue); animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .file-info { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 0.92rem; }
+    .file-info dt { color: var(--muted); }
+    .file-info dd { font-weight: 600; word-break: break-all; }
+
+    .check-summary {
+      display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 12px;
+      font-weight: 700; margin-bottom: 12px;
+    }
+    .check-summary.ok { background: var(--green-soft); color: var(--green); }
+    .check-summary.warn { background: var(--yellow-soft); color: var(--amber-dark); }
+    .check-summary.error { background: var(--red-soft); color: var(--red); }
+    .check-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+    .check-list li { display: flex; gap: 10px; font-size: 0.9rem; line-height: 1.4; }
+    .check-list .dot {
+      flex-shrink: 0; width: 20px; height: 20px; border-radius: 50%;
+      display: grid; place-items: center; color: #fff; font-size: 0.75rem; font-weight: 800; margin-top: 1px;
+    }
+    .dot.ok { background: var(--green); }
+    .dot.warn { background: var(--amber); }
+    .dot.error { background: var(--red); }
+    .check-list small { color: var(--muted); display: block; }
+
+    /* ---------- Aufträge ---------- */
+    .tabs { display: flex; gap: 6px; margin-bottom: 18px; border-bottom: 1px solid var(--border); }
+    .tab {
+      font: inherit; font-weight: 600; background: none; border: none; cursor: pointer;
+      padding: 10px 16px; color: var(--muted); border-bottom: 3px solid transparent; margin-bottom: -1px;
+    }
+    .tab.active { color: var(--blue); border-bottom-color: var(--blue); }
+    .tab .count { background: #f3f4f6; color: var(--muted); font-size: 0.75rem; padding: 1px 8px; border-radius: 999px; margin-left: 4px; }
+
+    .order-list { display: flex; flex-direction: column; gap: 14px; }
+    .order-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 18px 20px; box-shadow: var(--shadow); }
+    .order-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 14px; }
+    .order-top .num { font-weight: 800; }
+    .order-top .meta { color: var(--muted); font-size: 0.9rem; }
+    .order-top .right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+
+    .status {
+      display: inline-block; font-size: 0.8rem; font-weight: 700; padding: 4px 10px; border-radius: 999px; white-space: nowrap;
+    }
+    .status.s-eingegangen { background: #e0e7ff; color: #3730a3; }
+    .status.s-geprueft { background: #cffafe; color: #0e7490; }
+    .status.s-indruck { background: var(--yellow-soft); color: #b45309; }
+    .status.s-fertig { background: var(--green-soft); color: #15803d; }
+    .status.s-abgeschlossen { background: #f3f4f6; color: #4b5563; }
+    .status.s-abgelehnt { background: var(--red-soft); color: var(--red); }
+
+    .tracker { display: flex; align-items: flex-start; }
+    .tracker .t-step { flex: 1; text-align: center; position: relative; font-size: 0.78rem; color: var(--muted); }
+    .tracker .t-step::before {
+      content: ""; position: absolute; top: 9px; left: -50%; width: 100%; height: 3px; background: var(--border); z-index: 0;
+    }
+    .tracker .t-step:first-child::before { display: none; }
+    .tracker .t-dot {
+      position: relative; z-index: 1; width: 21px; height: 21px; border-radius: 50%; margin: 0 auto 6px;
+      background: #fff; border: 3px solid var(--border);
+    }
+    .tracker .t-step.done { color: var(--text); }
+    .tracker .t-step.done .t-dot { background: var(--blue); border-color: var(--blue); }
+    .tracker .t-step.done::before { background: var(--blue); }
+    .tracker .t-step.current .t-dot { box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.2); }
+    .tracker .t-step.current { font-weight: 700; color: var(--blue); }
+    .rejected-note { background: var(--red-soft); color: var(--red); padding: 10px 14px; border-radius: 10px; font-size: 0.9rem; }
+
+    /* ---------- Betreiber ---------- */
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px; cursor: pointer; text-align: left; font: inherit; color: inherit; }
+    .stat.active { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15); }
+    .stat strong { display: block; font-size: 1.6rem; }
+    .stat span { font-size: 0.8rem; color: var(--muted); }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { text-align: left; padding: 11px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    th { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); }
+    td select { font: inherit; font-size: 0.85rem; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--border); }
+    .check-badge { font-size: 0.8rem; font-weight: 700; }
+    .check-badge.ok { color: var(--green); }
+    .check-badge.warn { color: var(--amber-dark); }
+    .check-badge.error { color: var(--red); }
+
+    /* ---------- Admin-Seitenleiste (nur Betreiber) ---------- */
+    .layout { flex: 1; display: flex; width: 100%; }
+    .layout main { min-width: 0; }
+    .admin-sidebar {
+      position: sticky; top: 73px; align-self: flex-start;
+      width: 250px; flex-shrink: 0; height: calc(100vh - 73px); overflow-y: auto;
+      background: var(--surface); border-right: 1px solid var(--border);
+      padding: 22px 14px; display: flex; flex-direction: column; gap: 4px;
+    }
+    .admin-sidebar[hidden] { display: none; }
+    .admin-sidebar .side-title {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin: 0 10px 10px;
+    }
+    .admin-sidebar .side-title .role-tag { text-transform: none; letter-spacing: 0; }
+    .admin-sidebar a {
+      display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 10px;
+      color: var(--text); text-decoration: none; font-weight: 500; transition: background 0.2s, color 0.2s;
+    }
+    .admin-sidebar a:hover, .admin-sidebar a.active { background: var(--blue-soft); color: var(--blue); }
+    .admin-sidebar a svg { width: 20px; height: 20px; flex-shrink: 0; }
+    .admin-sidebar a .count { margin-left: auto; background: #f3f4f6; color: var(--muted); font-size: 0.75rem; padding: 1px 8px; border-radius: 999px; }
+    .admin-sidebar .side-sep { height: 1px; background: var(--border); margin: 12px 6px; }
+
+    /* ---------- Benutzerverwaltung ---------- */
+    .pw-cell { font-family: Consolas, "Courier New", monospace; }
+    .toggle { display: inline-flex; align-items: center; gap: 8px; font-size: 0.9rem; font-weight: 600; cursor: pointer; }
+    .panel-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 14px; }
+    .panel-head h2 { margin: 0; flex: 1; }
+    .you-tag { font-size: 0.7rem; background: var(--blue-soft); color: var(--blue); padding: 2px 8px; border-radius: 999px; margin-left: 6px; }
+
+    /* ---------- Bestätigungsdialog ---------- */
+    .confirm { max-width: 440px; }
+    .confirm p { color: var(--muted); margin: 10px 0 20px; line-height: 1.5; }
+    .confirm .actions { display: flex; justify-content: flex-end; gap: 10px; }
+    .btn-danger-solid { background: var(--red); color: #fff; border-color: var(--red); }
+    .btn-danger-solid:hover { background: #b91c1c; border-color: #b91c1c; }
+
+    /* ---------- Konto ---------- */
+    .account-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; align-items: start; }
+    .danger-panel { border-color: #fecaca; }
+    .danger-panel h2 { color: var(--red); }
+
+    /* ---------- Modal ---------- */
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(17, 24, 39, 0.5); z-index: 200;
+      display: none; align-items: center; justify-content: center; padding: 20px;
+    }
+    .modal-bg.show { display: flex; }
+    .modal {
+      background: var(--surface); border-radius: var(--radius); width: 100%; max-width: 980px;
+      max-height: 92vh; overflow-y: auto; padding: 24px; position: relative;
+    }
+    .modal .close-btn { position: absolute; top: 14px; right: 14px; }
+    .modal-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 20px; margin-top: 16px; }
+    .modal .viewer-wrap { height: 400px; box-shadow: none; }
+    .history { list-style: none; font-size: 0.88rem; display: flex; flex-direction: column; gap: 6px; }
+    .history li { display: flex; justify-content: space-between; gap: 10px; }
+    .history time { color: var(--muted); }
+
+    /* ---------- Toast ---------- */
+    .toasts { position: fixed; bottom: 20px; right: 20px; z-index: 300; display: flex; flex-direction: column; gap: 10px; }
+    .toast {
+      background: var(--text); color: #fff; padding: 12px 18px; border-radius: 12px; font-size: 0.92rem;
+      box-shadow: var(--shadow); max-width: 340px; animation: toastIn 0.25s ease;
+    }
+    .toast.error { background: var(--red); }
+    .toast.success { background: var(--green); }
+    @keyframes toastIn { from { opacity: 0; transform: translateY(10px); } }
+
+    footer {
+      text-align: center; padding: 22px; color: var(--muted); font-size: 0.85rem;
+      border-top: 1px solid var(--border); background: var(--surface);
+    }
+
+    /* ---------- Responsive ---------- */
+    @media (max-width: 960px) {
+      .choices, .upload-grid, .account-grid, .modal-grid { grid-template-columns: 1fr; }
+      .steps { grid-template-columns: 1fr 1fr; }
+      .stats { grid-template-columns: repeat(3, 1fr); }
+      .choice { min-height: 0; padding: 32px 22px 28px; }
+      .viewer-wrap { height: 380px; }
+      .admin-sidebar { display: none; }   /* auf kleinen Bildschirmen über das ☰-Menü */
+    }
+    @media (max-width: 560px) {
+      header { padding: 12px 16px; }
+      .header-actions .hide-sm { display: none; }
+      main { padding: 28px 16px 56px; }
+      .steps { grid-template-columns: 1fr; }
+      .stats { grid-template-columns: repeat(2, 1fr); }
+      .field-row { grid-template-columns: 1fr; }
+      .tracker .t-step { font-size: 0.68rem; }
+    }
+  </style>
+
+  <!-- Three.js für den 3D-Viewer -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+
+  <!-- ===== Header ===== -->
+  <header>
+    <button class="menu-btn" id="menuBtn" aria-label="Menü öffnen" aria-controls="sideMenu" aria-expanded="false">
+      <span class="bars"></span>
+    </button>
+    <a href="#/" class="logo" aria-label="PrintHive Startseite">
+      <svg viewBox="0 0 48 48" fill="none" aria-hidden="true">
+        <path d="M24 3.5 41.8 13.75v20.5L24 44.5 6.2 34.25v-20.5z" stroke="#2563eb" stroke-width="3.6" stroke-linejoin="round"/>
+        <rect x="20" y="9" width="8" height="6" rx="1" fill="#2563eb"/>
+        <path d="M19.5 15.5h9L25.2 21h-2.4z" fill="#f59e0b"/>
+        <path d="M24 22.5 33 27.5 24 32.5 15 27.5z" fill="#f59e0b"/>
+        <path d="M15 27.5 24 32.5v10L15 37.5z" fill="#2563eb"/>
+        <path d="M33 27.5 24 32.5v10L33 37.5z" fill="#1e40af"/>
+        <path d="M15 27.5 24 32.5 33 27.5M24 32.5v10" stroke="#fff" stroke-width="1.1" stroke-linejoin="round"/>
+      </svg>
+      <span class="logo-text">Print<span class="hive">Hive</span></span>
+    </a>
+    <div class="header-actions" id="headerActions"></div>
+  </header>
+
+  <!-- ===== Seitenmenü ===== -->
+  <div class="overlay" id="overlay"></div>
+  <aside class="side-menu" id="sideMenu" aria-hidden="true">
+    <div class="side-menu-head">
+      <a href="#/" class="logo">
+        <svg viewBox="0 0 48 48" fill="none" aria-hidden="true">
+        <path d="M24 3.5 41.8 13.75v20.5L24 44.5 6.2 34.25v-20.5z" stroke="#2563eb" stroke-width="3.6" stroke-linejoin="round"/>
+        <rect x="20" y="9" width="8" height="6" rx="1" fill="#2563eb"/>
+        <path d="M19.5 15.5h9L25.2 21h-2.4z" fill="#f59e0b"/>
+        <path d="M24 22.5 33 27.5 24 32.5 15 27.5z" fill="#f59e0b"/>
+        <path d="M15 27.5 24 32.5v10L15 37.5z" fill="#2563eb"/>
+        <path d="M33 27.5 24 32.5v10L33 37.5z" fill="#1e40af"/>
+        <path d="M15 27.5 24 32.5 33 27.5M24 32.5v10" stroke="#fff" stroke-width="1.1" stroke-linejoin="round"/>
+      </svg>
+        <span class="logo-text">Print<span class="hive">Hive</span></span>
+      </a>
+      <button class="close-btn" id="closeBtn" aria-label="Menü schließen">&times;</button>
+    </div>
+
+    <nav id="sideNav">
+      <a href="#/" data-route="">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V21H3z"/><path d="M9 21v-6h6v6"/></svg>
+        Startseite
+      </a>
+
+      <div class="group-title">3D-Druck</div>
+      <a href="#/hochladen" data-route="hochladen">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v4h16v-4"/></svg>
+        Modell hochladen
+      </a>
+      <a href="#/auftraege" data-route="auftraege">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
+        Meine Aufträge
+      </a>
+
+      <div class="group-title">Benutzer</div>
+      <div id="menuAuth"></div>
+
+      <div id="menuAdmin" hidden>
+        <div class="group-title">Betreiber</div>
+        <a href="#/betreiber" data-route="betreiber">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V10M10 21V4M16 21v-7M22 21H2"/></svg>
+          Auftragsverwaltung
+        </a>
+        <a href="#/benutzer" data-route="benutzer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-5.5 7-5.5s7 2 7 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c2.4.6 4 2.3 4 5.2"/></svg>
+          Benutzerverwaltung
+        </a>
+      </div>
+    </nav>
+
+    <div class="menu-footer">© 2026 PrintHive · HTL Spengergasse</div>
+  </aside>
+
+  <div class="layout">
+  <!-- ===== Admin-Seitenleiste (nur für Betreiber sichtbar) ===== -->
+  <aside class="admin-sidebar" id="adminSidebar" aria-label="Admin-Menü" hidden>
+    <div class="side-title">Admin <span class="role-tag">Betreiber</span></div>
+    <a href="#/betreiber" data-route="betreiber">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V10M10 21V4M16 21v-7M22 21H2"/></svg>
+      Auftragsverwaltung <span class="count" id="sideCountOrders">0</span>
+    </a>
+    <a href="#/benutzer" data-route="benutzer">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-5.5 7-5.5s7 2 7 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c2.4.6 4 2.3 4 5.2"/></svg>
+      Benutzerverwaltung <span class="count" id="sideCountUsers">0</span>
+    </a>
+    <div class="side-sep"></div>
+    <a href="#/" data-route="">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V21H3z"/><path d="M9 21v-6h6v6"/></svg>
+      Startseite
+    </a>
+    <a href="#/konto" data-route="konto">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
+      Mein Konto
+    </a>
+  </aside>
+
+  <!-- ===== Inhalt ===== -->
+  <main>
+    <div class="demo-note">
+      <span>⚠️</span>
+      <span><strong>Frontend-Prototyp:</strong> Benutzer und Aufträge werden vorerst nur lokal im Browser gespeichert. Später übernimmt das das Backend (Node.js/Express + PostgreSQL).</span>
+    </div>
+
+    <!-- ===== Startseite ===== -->
+    <section class="view" data-view="start">
+      <div class="hero">
+        <h1>Dein 3D-Modell, <span class="accent">einfach online drucken</span></h1>
+        <p>Lade deine STL- oder OBJ-Datei hoch, sieh sie dir im Browser an und lass sie automatisch prüfen. Danach schickst du den Auftrag ab und verfolgst jederzeit den Status.</p>
+      </div>
+
+      <div class="choices">
+        <a href="#/hochladen" class="choice">
+          <span class="badge">STL / OBJ</span>
+          <div class="icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v4h16v-4"/></svg>
+          </div>
+          <h2>Modell hochladen</h2>
+          <p>3D-Datei hochladen, im Browser ansehen und automatisch auf Druckbarkeit prüfen lassen.</p>
+          <span class="cta">Datei hochladen</span>
+        </a>
+
+        <a href="#/auftraege" class="choice">
+          <div class="icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
+          </div>
+          <h2>Meine Aufträge</h2>
+          <p>Status deiner Druckaufträge jederzeit verfolgen und abgeschlossene Aufträge im Archiv ansehen.</p>
+          <span class="cta">Aufträge ansehen</span>
+        </a>
+
+        <a href="#/konto" class="choice" id="accountChoice">
+          <div class="icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
+          </div>
+          <h2>Mein Konto</h2>
+          <p>Registrieren, anmelden und deine Kontodaten verwalten.</p>
+          <span class="cta">Zum Konto</span>
+        </a>
+      </div>
+
+      <h2 class="steps-title">So funktioniert's</h2>
+      <div class="steps">
+        <div class="step"><strong>Hochladen</strong><small>STL- oder OBJ-Datei per Drag &amp; Drop hochladen.</small></div>
+        <div class="step"><strong>Ansehen &amp; prüfen</strong><small>Modell im 3D-Viewer drehen. Die Geometrie wird automatisch geprüft.</small></div>
+        <div class="step"><strong>Auftrag absenden</strong><small>Material, Farbe und Anzahl wählen und den Auftrag abschicken.</small></div>
+        <div class="step"><strong>Status verfolgen</strong><small>Jederzeit sehen, ob dein Teil geprüft, im Druck oder fertig ist.</small></div>
+      </div>
+    </section>
+
+    <!-- ===== Modell hochladen ===== -->
+    <section class="view" data-view="upload">
+      <div class="page-head">
+        <h1>Modell hochladen</h1>
+        <p>Unterstützte Formate: STL und OBJ (Maße in Millimetern, max. 50 MB).</p>
+      </div>
+
+      <div class="upload-grid">
+        <div>
+          <div class="viewer-wrap" id="uploadViewer">
+            <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="3D-Datei auswählen">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v4h16v-4"/></svg>
+              <strong>Datei hierher ziehen</strong>
+              <span>oder klicken, um eine Datei auszuwählen</span>
+              <small>.stl oder .obj</small>
+            </div>
+            <div class="viewer-toolbar" id="viewerToolbar" hidden>
+              <button class="btn btn-sm" id="resetViewBtn" type="button">Ansicht zurücksetzen</button>
+              <button class="btn btn-sm" id="otherFileBtn" type="button">Andere Datei</button>
+            </div>
+            <div class="viewer-hint" id="viewerHint" hidden>Linke Maustaste: drehen · Rechte Maustaste: verschieben · Mausrad: zoomen</div>
+            <div class="loading" id="uploadLoading"><div class="spinner"></div><span>Modell wird geladen und geprüft …</span></div>
+          </div>
+          <input type="file" id="fileInput" accept=".stl,.obj" hidden>
+        </div>
+
+        <div>
+          <div class="panel" id="filePanel">
+            <h2>Datei</h2>
+            <p class="empty" id="fileEmpty" style="padding:10px 0;text-align:left">Noch keine Datei ausgewählt.</p>
+            <dl class="file-info" id="fileInfo" hidden></dl>
+          </div>
+
+          <div class="panel" id="checkPanel" hidden>
+            <h2>Automatische Prüfung</h2>
+            <div id="checkResult"></div>
+          </div>
+
+          <div class="panel">
+            <h2>Auftrag</h2>
+            <form id="orderForm">
+              <div class="field-row">
+                <div class="field">
+                  <label for="material">Material</label>
+                  <select id="material">
+                    <option>PLA</option>
+                    <option>PETG</option>
+                    <option>ABS</option>
+                    <option>TPU (flexibel)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="color">Farbe</label>
+                  <select id="color">
+                    <option value="Blau">Blau</option>
+                    <option value="Weiß">Weiß</option>
+                    <option value="Schwarz">Schwarz</option>
+                    <option value="Grau">Grau</option>
+                    <option value="Rot">Rot</option>
+                    <option value="Gelb">Gelb</option>
+                    <option value="Grün">Grün</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field">
+                <label for="quantity">Anzahl</label>
+                <input type="number" id="quantity" min="1" max="100" value="1" required>
+              </div>
+              <div class="field">
+                <label for="note">Anmerkung (optional)</label>
+                <textarea id="note" maxlength="500" placeholder="z. B. besondere Wünsche zum Druck"></textarea>
+              </div>
+              <div class="form-error" id="orderError"></div>
+              <button type="submit" class="btn btn-primary btn-lg" id="orderBtn" disabled>Auftrag absenden</button>
+              <p id="orderLoginHint" style="margin-top:10px;font-size:0.88rem;color:var(--muted)" hidden>
+                Zum Absenden musst du <a href="#/login?next=hochladen">angemeldet</a> sein.
+              </p>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Meine Aufträge ===== -->
+    <section class="view" data-view="orders">
+      <div class="page-head" style="display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px">
+        <div style="flex:1">
+          <h1>Meine Aufträge</h1>
+          <p>Hier siehst du, wo deine Druckaufträge gerade stehen.</p>
+        </div>
+        <a href="#/hochladen" class="btn btn-primary">+ Neuer Auftrag</a>
+      </div>
+      <div class="tabs">
+        <button class="tab active" data-tab="aktiv">Aktiv <span class="count" id="countActive">0</span></button>
+        <button class="tab" data-tab="archiv">Archiv <span class="count" id="countArchive">0</span></button>
+      </div>
+      <div class="order-list" id="orderList"></div>
+    </section>
+
+    <!-- ===== Betreiber: Auftragsverwaltung ===== -->
+    <section class="view" data-view="admin">
+      <div class="page-head">
+        <h1>Auftragsverwaltung</h1>
+        <p>Alle eingegangenen Aufträge prüfen und den Status ändern.</p>
+      </div>
+      <div class="stats" id="adminStats"></div>
+      <div class="panel">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Nr.</th><th>Kunde</th><th>Datei</th><th>Prüfung</th><th>Material</th><th>Anz.</th><th>Eingang</th><th>Status</th><th></th>
+              </tr>
+            </thead>
+            <tbody id="adminTable"></tbody>
+          </table>
+        </div>
+        <div class="empty" id="adminEmpty" hidden>Keine Aufträge in dieser Ansicht.</div>
+      </div>
+    </section>
+
+    <!-- ===== Betreiber: Benutzerverwaltung ===== -->
+    <section class="view" data-view="users">
+      <div class="page-head">
+        <h1>Benutzerverwaltung</h1>
+        <p>Alle registrierten Konten mit ihren Anmeldedaten. Kundenkonten können hier gelöscht werden.</p>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <h2 id="usersTitle">Konten</h2>
+          <label class="toggle"><input type="checkbox" id="showPasswords"> Passwörter anzeigen</label>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th><th>E-Mail</th><th>Passwort</th><th>Rolle</th><th>Aufträge</th><th>Registriert</th><th></th>
+              </tr>
+            </thead>
+            <tbody id="usersTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Anmelden ===== -->
+    <section class="view" data-view="login">
+      <div class="auth-box">
+        <div class="page-head" style="text-align:center">
+          <h1>Anmelden</h1>
+          <p>Melde dich an, um Aufträge abzusenden und zu verfolgen.</p>
+        </div>
+        <form class="panel" id="loginForm">
+          <div class="field">
+            <label for="loginEmail">E-Mail</label>
+            <input type="email" id="loginEmail" autocomplete="email" required>
+          </div>
+          <div class="field">
+            <label for="loginPassword">Passwort</label>
+            <input type="password" id="loginPassword" autocomplete="current-password" required>
+          </div>
+          <div class="form-error" id="loginError"></div>
+          <button type="submit" class="btn btn-primary btn-lg">Anmelden</button>
+          <p class="alt">Noch kein Konto? <a href="#/registrieren" id="toRegister">Jetzt registrieren</a></p>
+          <p class="alt" style="font-size:0.82rem">Demo-Betreiberkonto: betreiber@printhive.at / betreiber</p>
+        </form>
+      </div>
+    </section>
+
+    <!-- ===== Registrieren ===== -->
+    <section class="view" data-view="register">
+      <div class="auth-box">
+        <div class="page-head" style="text-align:center">
+          <h1>Registrieren</h1>
+          <p>Erstelle ein kostenloses Konto bei PrintHive.</p>
+        </div>
+        <form class="panel" id="registerForm">
+          <div class="field">
+            <label for="regName">Name</label>
+            <input type="text" id="regName" autocomplete="name" required>
+          </div>
+          <div class="field">
+            <label for="regEmail">E-Mail</label>
+            <input type="email" id="regEmail" autocomplete="email" required>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="regPassword">Passwort</label>
+              <input type="password" id="regPassword" autocomplete="new-password" minlength="6" required>
+            </div>
+            <div class="field">
+              <label for="regPassword2">Passwort wiederholen</label>
+              <input type="password" id="regPassword2" autocomplete="new-password" minlength="6" required>
+            </div>
+          </div>
+          <div class="form-error" id="registerError"></div>
+          <button type="submit" class="btn btn-primary btn-lg">Konto erstellen</button>
+          <p class="alt">Schon registriert? <a href="#/login" id="toLogin">Anmelden</a></p>
+        </form>
+      </div>
+    </section>
+
+    <!-- ===== Konto ===== -->
+    <section class="view" data-view="account">
+      <div class="page-head">
+        <h1>Mein Konto</h1>
+        <p>Deine Kontodaten verwalten.</p>
+      </div>
+      <div class="account-grid">
+        <form class="panel" id="accountForm">
+          <h2>Persönliche Daten</h2>
+          <div class="field">
+            <label for="accName">Name</label>
+            <input type="text" id="accName" required>
+          </div>
+          <div class="field">
+            <label for="accEmail">E-Mail</label>
+            <input type="email" id="accEmail" required>
+          </div>
+          <dl class="file-info" id="accMeta" style="margin-bottom:16px"></dl>
+          <div class="form-error" id="accountError"></div>
+          <button type="submit" class="btn btn-primary">Speichern</button>
+        </form>
+
+        <div>
+          <form class="panel" id="passwordForm">
+            <h2>Passwort ändern</h2>
+            <div class="field">
+              <label for="pwOld">Aktuelles Passwort</label>
+              <input type="password" id="pwOld" autocomplete="current-password" required>
+            </div>
+            <div class="field">
+              <label for="pwNew">Neues Passwort</label>
+              <input type="password" id="pwNew" autocomplete="new-password" minlength="6" required>
+            </div>
+            <div class="form-error" id="passwordError"></div>
+            <button type="submit" class="btn">Passwort ändern</button>
+          </form>
+          <div class="panel">
+            <h2>Abmelden</h2>
+            <p style="color:var(--muted);margin-bottom:14px">Du wirst auf diesem Gerät abgemeldet.</p>
+            <button class="btn btn-danger" id="logoutBtn" type="button">Abmelden</button>
+          </div>
+          <form class="panel danger-panel" id="deleteAccountForm">
+            <h2>Konto löschen</h2>
+            <div id="deleteAccountBody">
+              <p style="color:var(--muted);margin-bottom:14px">Dein Konto und alle deine Aufträge werden endgültig gelöscht. Das kann nicht rückgängig gemacht werden.</p>
+              <div class="field">
+                <label for="deletePw">Zur Bestätigung Passwort eingeben</label>
+                <input type="password" id="deletePw" autocomplete="current-password" required>
+              </div>
+              <div class="form-error" id="deleteError"></div>
+              <button type="submit" class="btn btn-danger-solid">Konto endgültig löschen</button>
+            </div>
+            <p id="deleteAccountLocked" style="color:var(--muted)" hidden>Das Betreiberkonto kann nicht gelöscht werden.</p>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+  </div>
+
+  <footer>© 2026 PrintHive – Web-Plattform für On-Demand 3D-Druck · HTL Spengergasse</footer>
+
+  <!-- ===== Auftrags-Details (Modal) ===== -->
+  <div class="modal-bg" id="orderModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <button class="close-btn" id="modalClose" aria-label="Schließen">&times;</button>
+      <h2 id="modalTitle"></h2>
+      <div id="modalTracker" style="margin-top:16px"></div>
+      <div class="modal-grid">
+        <div class="viewer-wrap" id="modalViewer">
+          <div class="loading" id="modalLoading"><div class="spinner"></div><span>Modell wird geladen …</span></div>
+        </div>
+        <div id="modalInfo"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Bestätigungsdialog ===== -->
+  <div class="modal-bg" id="confirmModal" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal confirm">
+      <h2 id="confirmTitle"></h2>
+      <p id="confirmText"></p>
+      <div class="actions">
+        <button class="btn" type="button" id="confirmCancel">Abbrechen</button>
+        <button class="btn btn-danger-solid" type="button" id="confirmOk">Löschen</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toasts" id="toasts"></div>
+
+  <script type="module">
+    import * as THREE from "three";
+    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+    import { STLLoader } from "three/addons/loaders/STLLoader.js";
+    import { OBJLoader } from "three/addons/loaders/OBJLoader.js";
+
+    /* =========================================================
+       Konstanten
+       ========================================================= */
+    const BUILD_VOLUME = { x: 220, y: 220, z: 250 };          // Bauraum des Druckers in mm
+    const MAX_FILE_SIZE = 50 * 1024 * 1024;                   // 50 MB
+    const STATUSES = ["Eingegangen", "Geprüft", "In Druck", "Fertig", "Abgeschlossen"];
+    const REJECTED = "Abgelehnt";
+    const ARCHIVE_STATUSES = ["Abgeschlossen", REJECTED];
+    const COLORS = {
+      "Blau": 0x2563eb, "Weiß": 0xf3f4f6, "Schwarz": 0x27272a, "Grau": 0x9ca3af,
+      "Rot": 0xdc2626, "Gelb": 0xfacc15, "Grün": 0x16a34a,
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const fmtDate = (iso) => new Date(iso).toLocaleString("de-AT", { dateStyle: "medium", timeStyle: "short" });
+    const fmtSize = (b) => b > 1048576 ? (b / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(b / 1024)) + " KB";
+    const fmtNum = (n, d = 1) => n.toLocaleString("de-AT", { minimumFractionDigits: d, maximumFractionDigits: d });
+    const statusClass = (s) => "s-" + s.toLowerCase().replace("ü", "ue").replace(/\s/g, "");
+
+    /* =========================================================
+       Speicher (Platzhalter für das Backend)
+       Jede Funktion in "api" entspricht später einem REST-Endpunkt.
+       ========================================================= */
+    const store = {
+      get(key, fallback) {
+        try { const v = localStorage.getItem("printhive_" + key); return v ? JSON.parse(v) : fallback; }
+        catch { return fallback; }
+      },
+      set(key, value) {
+        try { localStorage.setItem("printhive_" + key, JSON.stringify(value)); } catch { /* Speicher voll / blockiert */ }
+      },
+    };
+
+    // Die 3D-Dateien selbst werden in IndexedDB gespeichert (localStorage ist dafür zu klein)
+    const fileDB = {
+      db: null,
+      open() {
+        if (this.db) return Promise.resolve(this.db);
+        return new Promise((resolve, reject) => {
+          const req = indexedDB.open("printhive", 1);
+          req.onupgradeneeded = () => req.result.createObjectStore("files");
+          req.onsuccess = () => resolve((this.db = req.result));
+          req.onerror = () => reject(req.error);
+        });
+      },
+      async put(key, value) {
+        const db = await this.open();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction("files", "readwrite");
+          tx.objectStore("files").put(value, key);
+          tx.oncomplete = resolve;
+          tx.onerror = () => reject(tx.error);
+        });
+      },
+      async get(key) {
+        const db = await this.open();
+        return new Promise((resolve, reject) => {
+          const req = db.transaction("files").objectStore("files").get(key);
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      },
+      async delete(key) {
+        const db = await this.open();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction("files", "readwrite");
+          tx.objectStore("files").delete(key);
+          tx.oncomplete = resolve;
+          tx.onerror = () => reject(tx.error);
+        });
+      },
+    };
+
+    // Demo-Betreiberkonto anlegen, falls noch nicht vorhanden
+    (function seed() {
+      const users = store.get("users", []);
+      if (!users.some((u) => u.role === "betreiber")) {
+        users.push({ id: "u-admin", name: "PrintHive Betreiber", email: "betreiber@printhive.at", password: "betreiber", role: "betreiber", createdAt: new Date().toISOString() });
+        store.set("users", users);
+      }
+    })();
+
+    const api = {
+      // GET /api/auth/me
+      me() {
+        const id = store.get("session", null);
+        return store.get("users", []).find((u) => u.id === id) || null;
+      },
+      // POST /api/auth/register
+      async register({ name, email, password }) {
+        const users = store.get("users", []);
+        if (users.some((u) => u.email.toLowerCase() === email.toLowerCase())) throw new Error("Diese E-Mail-Adresse ist bereits registriert.");
+        const user = { id: "u-" + Date.now(), name, email, password, role: "kunde", createdAt: new Date().toISOString() };
+        users.push(user);
+        store.set("users", users);
+        store.set("session", user.id);
+        return user;
+      },
+      // POST /api/auth/login
+      async login({ email, password }) {
+        const user = store.get("users", []).find((u) => u.email.toLowerCase() === email.toLowerCase() && u.password === password);
+        if (!user) throw new Error("E-Mail oder Passwort ist falsch.");
+        store.set("session", user.id);
+        return user;
+      },
+      // POST /api/auth/logout
+      async logout() { store.set("session", null); },
+      // PUT /api/users/me
+      async updateMe({ name, email }) {
+        const users = store.get("users", []);
+        const me = api.me();
+        if (users.some((u) => u.id !== me.id && u.email.toLowerCase() === email.toLowerCase())) throw new Error("Diese E-Mail-Adresse wird bereits verwendet.");
+        const u = users.find((x) => x.id === me.id);
+        Object.assign(u, { name, email });
+        store.set("users", users);
+        return u;
+      },
+      // PUT /api/users/me/password
+      async changePassword(oldPw, newPw) {
+        const users = store.get("users", []);
+        const u = users.find((x) => x.id === api.me().id);
+        if (u.password !== oldPw) throw new Error("Das aktuelle Passwort ist falsch.");
+        u.password = newPw;
+        store.set("users", users);
+      },
+      // POST /api/orders  (multipart: Datei + Auftragsdaten)
+      async createOrder(data, file) {
+        const orders = store.get("orders", []);
+        const now = new Date().toISOString();
+        const order = {
+          id: "PH-" + String(10001 + orders.length),
+          userId: api.me().id,
+          ...data,
+          status: "Eingegangen",
+          history: [{ status: "Eingegangen", at: now }],
+          createdAt: now,
+        };
+        try { await fileDB.put(order.id, file); } catch { /* Datei-Speicher nicht verfügbar */ }
+        orders.push(order);
+        store.set("orders", orders);
+        return order;
+      },
+      // GET /api/orders/mine
+      async myOrders() {
+        const me = api.me();
+        return store.get("orders", []).filter((o) => o.userId === me.id).reverse();
+      },
+      // GET /api/orders  (nur Betreiber)
+      async allOrders() { return store.get("orders", []).slice().reverse(); },
+      // GET /api/orders/:id
+      async getOrder(id) { return store.get("orders", []).find((o) => o.id === id) || null; },
+      // PATCH /api/orders/:id/status  (nur Betreiber)
+      async setStatus(id, status) {
+        const orders = store.get("orders", []);
+        const o = orders.find((x) => x.id === id);
+        if (!o || o.status === status) return o;
+        o.status = status;
+        o.history.push({ status, at: new Date().toISOString() });
+        store.set("orders", orders);
+        return o;
+      },
+      // GET /api/orders/:id/file
+      async getFile(id) { try { return await fileDB.get(id); } catch { return null; } },
+      userName(id) { return store.get("users", []).find((u) => u.id === id)?.name || "Unbekannt"; },
+      // GET /api/users  (nur Betreiber)
+      async allUsers() { return store.get("users", []); },
+      // DELETE /api/users/:id  (Betreiber) – löscht das Konto samt Aufträgen und Dateien
+      async deleteUser(id) {
+        const users = store.get("users", []);
+        const u = users.find((x) => x.id === id);
+        if (!u) throw new Error("Konto nicht gefunden.");
+        if (u.role === "betreiber") throw new Error("Das Betreiberkonto kann nicht gelöscht werden.");
+        store.set("users", users.filter((x) => x.id !== id));
+        const orders = store.get("orders", []);
+        for (const o of orders.filter((x) => x.userId === id)) {
+          try { await fileDB.delete(o.id); } catch { /* Datei-Speicher nicht verfügbar */ }
+        }
+        store.set("orders", orders.filter((x) => x.userId !== id));
+        if (store.get("session", null) === id) store.set("session", null);
+      },
+      // DELETE /api/users/me  (Passwort zur Bestätigung)
+      async deleteMe(password) {
+        const me = api.me();
+        if (me.role === "betreiber") throw new Error("Das Betreiberkonto kann nicht gelöscht werden.");
+        if (me.password !== password) throw new Error("Das Passwort ist falsch.");
+        await api.deleteUser(me.id);
+      },
+    };
+
+    /* =========================================================
+       3D-Modell einlesen (STL / OBJ)
+       ========================================================= */
+    function parseModel(buffer, ext) {
+      let parts = [];
+      if (ext === "stl") {
+        let g = new STLLoader().parse(buffer);
+        if (g.index) g = g.toNonIndexed();
+        parts.push(g.attributes.position.array);
+      } else {
+        const group = new OBJLoader().parse(new TextDecoder().decode(buffer));
+        group.updateMatrixWorld(true);
+        group.traverse((obj) => {
+          if (!obj.isMesh) return;
+          let g = obj.geometry.index ? obj.geometry.toNonIndexed() : obj.geometry.clone();
+          g.applyMatrix4(obj.matrixWorld);
+          parts.push(g.attributes.position.array);
+        });
+      }
+      const total = parts.reduce((s, p) => s + p.length, 0);
+      const positions = new Float32Array(total);
+      let offset = 0;
+      for (const p of parts) { positions.set(p, offset); offset += p.length; }
+
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+      geometry.computeVertexNormals();
+      return geometry;
+    }
+
+    /* =========================================================
+       Automatische Geometrieprüfung
+       ========================================================= */
+    function checkGeometry(pos) {
+      const triCount = pos.length / 9;
+      const items = [];
+
+      if (!triCount) {
+        return {
+          level: "error", stats: null,
+          items: [{ level: "error", title: "Keine Geometrie gefunden", text: "Die Datei enthält keine Dreiecke." }],
+        };
+      }
+
+      const min = [Infinity, Infinity, Infinity];
+      const max = [-Infinity, -Infinity, -Infinity];
+      const vertexIds = new Map();
+      const edges = new Map();
+      let nextId = 0, degenerate = 0, volume = 0, invalid = 0;
+
+      const vid = (i) => {
+        const key = Math.round(pos[i] * 1000) + "," + Math.round(pos[i + 1] * 1000) + "," + Math.round(pos[i + 2] * 1000);
+        let id = vertexIds.get(key);
+        if (id === undefined) { id = nextId++; vertexIds.set(key, id); }
+        return id;
+      };
+      const addEdge = (a, b) => {
+        const key = a < b ? a * 67108864 + b : b * 67108864 + a;
+        edges.set(key, (edges.get(key) || 0) + 1);
+      };
+
+      for (let t = 0; t < triCount; t++) {
+        const i = t * 9;
+        for (let k = 0; k < 9; k++) {
+          const v = pos[i + k];
+          if (!Number.isFinite(v)) { invalid++; break; }
+          const axis = k % 3;
+          if (v < min[axis]) min[axis] = v;
+          if (v > max[axis]) max[axis] = v;
+        }
+        const ax = pos[i], ay = pos[i + 1], az = pos[i + 2];
+        const bx = pos[i + 3], by = pos[i + 4], bz = pos[i + 5];
+        const cx = pos[i + 6], cy = pos[i + 7], cz = pos[i + 8];
+
+        // Fläche über Kreuzprodukt
+        const ux = bx - ax, uy = by - ay, uz = bz - az;
+        const vx = cx - ax, vy = cy - ay, vz = cz - az;
+        const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+        if (Math.sqrt(nx * nx + ny * ny + nz * nz) < 1e-10) degenerate++;
+
+        // Volumen (Summe der Tetraeder zum Ursprung)
+        volume += (ax * (by * cz - bz * cy) - ay * (bx * cz - bz * cx) + az * (bx * cy - by * cx)) / 6;
+
+        // Kanten zählen (für Wasserdichtheit)
+        const a = vid(i), b = vid(i + 3), c = vid(i + 6);
+        addEdge(a, b); addEdge(b, c); addEdge(c, a);
+      }
+
+      let openEdges = 0, nonManifold = 0;
+      for (const n of edges.values()) {
+        if (n === 1) openEdges++;
+        else if (n > 2) nonManifold++;
+      }
+
+      const size = { x: max[0] - min[0], y: max[1] - min[1], z: max[2] - min[2] };
+      const dims = [size.x, size.y, size.z].sort((a, b) => a - b);
+      const build = [BUILD_VOLUME.x, BUILD_VOLUME.y, BUILD_VOLUME.z].sort((a, b) => a - b);
+      const fitsAsIs = size.x <= BUILD_VOLUME.x && size.y <= BUILD_VOLUME.y && size.z <= BUILD_VOLUME.z;
+      const fitsRotated = dims.every((d, i) => d <= build[i]);
+
+      // ---- Ergebnisse ----
+      items.push({ level: "ok", title: "Datei gelesen", text: triCount.toLocaleString("de-AT") + " Dreiecke" });
+
+      if (invalid) items.push({ level: "error", title: "Ungültige Koordinaten", text: invalid + " Dreiecke enthalten ungültige Werte." });
+
+      const sizeText = `${fmtNum(size.x)} × ${fmtNum(size.y)} × ${fmtNum(size.z)} mm`;
+      if (fitsAsIs) items.push({ level: "ok", title: "Passt in den Bauraum", text: sizeText });
+      else if (fitsRotated) items.push({ level: "warn", title: "Passt nur gedreht in den Bauraum", text: sizeText + " – wird beim Druck gedreht." });
+      else items.push({ level: "error", title: "Zu groß für den Drucker", text: `${sizeText} (max. ${BUILD_VOLUME.x} × ${BUILD_VOLUME.y} × ${BUILD_VOLUME.z} mm)` });
+
+      if (dims[2] < 5) items.push({ level: "warn", title: "Modell sehr klein", text: "Wurde die Datei vielleicht in Metern oder Zoll statt Millimetern gespeichert?" });
+      else if (dims[0] < 0.4) items.push({ level: "warn", title: "Sehr dünne Stelle", text: "Eine Seite ist dünner als 0,4 mm und kann evtl. nicht gedruckt werden." });
+
+      if (openEdges) items.push({ level: "error", title: "Modell ist nicht geschlossen", text: openEdges.toLocaleString("de-AT") + " offene Kanten – das Modell hat Löcher und ist nicht wasserdicht." });
+      else items.push({ level: "ok", title: "Modell ist geschlossen", text: "Keine Löcher gefunden (wasserdicht)." });
+
+      if (nonManifold) items.push({ level: "warn", title: "Nicht-mannigfaltige Kanten", text: nonManifold.toLocaleString("de-AT") + " Kanten gehören zu mehr als zwei Flächen." });
+
+      if (degenerate) items.push({ level: "warn", title: "Entartete Dreiecke", text: degenerate.toLocaleString("de-AT") + " Dreiecke haben keine Fläche." });
+
+      if (!openEdges && volume < 0) items.push({ level: "warn", title: "Normalen zeigen nach innen", text: "Die Flächen sind falsch herum ausgerichtet." });
+
+      const level = items.some((i) => i.level === "error") ? "error" : items.some((i) => i.level === "warn") ? "warn" : "ok";
+      return {
+        level, items,
+        stats: { triangles: triCount, size, volumeCm3: Math.abs(volume) / 1000 },
+      };
+    }
+
+    function renderCheck(check) {
+      const summary = {
+        ok: ["✓", "Druckbar – keine Probleme gefunden"],
+        warn: ["!", "Druckbar – mit Hinweisen"],
+        error: ["✕", "Nicht druckbar – bitte Datei korrigieren"],
+      }[check.level];
+      const icon = { ok: "✓", warn: "!", error: "✕" };
+      return `
+        <div class="check-summary ${check.level}"><span>${summary[0]}</span>${summary[1]}</div>
+        <ul class="check-list">
+          ${check.items.map((i) => `<li><span class="dot ${i.level}">${icon[i.level]}</span><div>${esc(i.title)}<small>${esc(i.text)}</small></div></li>`).join("")}
+        </ul>`;
+    }
+
+    /* =========================================================
+       3D-Viewer (Three.js)
+       ========================================================= */
+    function createViewer(container) {
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      container.prepend(renderer.domElement);
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0xf1f4fb);
+
+      const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 10000);
+      camera.position.set(250, 220, 250);
+
+      const controls = new OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+
+      scene.add(new THREE.HemisphereLight(0xffffff, 0x8899aa, 1.6));
+      const light = new THREE.DirectionalLight(0xffffff, 1.6);
+      light.position.set(1, 2, 1.5);
+      camera.add(light);
+      scene.add(camera);
+
+      // Druckplatte im Maßstab des Bauraums
+      const plate = new THREE.Mesh(
+        new THREE.PlaneGeometry(BUILD_VOLUME.x, BUILD_VOLUME.y),
+        new THREE.MeshBasicMaterial({ color: 0xdbe3f4, side: THREE.DoubleSide })
+      );
+      plate.rotation.x = -Math.PI / 2;
+      plate.position.y = -0.05;
+      scene.add(plate);
+      const grid = new THREE.GridHelper(BUILD_VOLUME.x, 22, 0x9aaad0, 0xc2cde6);
+      scene.add(grid);
+
+      let mesh = null;
+      let home = { pos: camera.position.clone(), target: new THREE.Vector3() };
+
+      function show(geometry, colorName = "Blau") {
+        clear();
+        const g = geometry.clone();
+        g.rotateX(-Math.PI / 2);                 // STL/OBJ: Z ist oben → Three.js: Y ist oben
+        g.computeBoundingBox();
+        const bb = g.boundingBox;
+        const center = new THREE.Vector3();
+        bb.getCenter(center);
+        g.translate(-center.x, -bb.min.y, -center.z);  // mittig auf die Platte stellen
+
+        mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: COLORS[colorName] ?? COLORS.Blau, roughness: 0.55, metalness: 0.05 }));
+        scene.add(mesh);
+
+        const size = new THREE.Vector3();
+        bb.getSize(size);
+        const r = Math.max(size.x, size.y, size.z, 20);
+        home.target = new THREE.Vector3(0, size.y / 2, 0);
+        home.pos = new THREE.Vector3(r * 1.3, r * 1.0 + size.y / 2, r * 1.6);
+        reset();
+      }
+
+      function setColor(colorName) { if (mesh) mesh.material.color.setHex(COLORS[colorName] ?? COLORS.Blau); }
+
+      function reset() {
+        camera.position.copy(home.pos);
+        controls.target.copy(home.target);
+        controls.update();
+      }
+
+      function clear() {
+        if (!mesh) return;
+        scene.remove(mesh);
+        mesh.geometry.dispose();
+        mesh.material.dispose();
+        mesh = null;
+      }
+
+      function resize() {
+        const w = container.clientWidth, h = container.clientHeight;
+        if (!w || !h) return;
+        renderer.setSize(w, h, false);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+      }
+      const ro = new ResizeObserver(resize);
+      ro.observe(container);
+      resize();
+
+      renderer.setAnimationLoop(() => {
+        controls.update();
+        renderer.render(scene, camera);
+      });
+
+      function dispose() {
+        clear();
+        ro.disconnect();
+        renderer.setAnimationLoop(null);
+        controls.dispose();
+        renderer.dispose();
+        renderer.domElement.remove();
+      }
+
+      return { show, setColor, reset, clear, dispose };
+    }
+
+    /* =========================================================
+       Toasts
+       ========================================================= */
+    function toast(msg, type = "") {
+      const el = document.createElement("div");
+      el.className = "toast " + type;
+      el.textContent = msg;
+      $("toasts").appendChild(el);
+      setTimeout(() => el.remove(), 3500);
+    }
+
+    /* =========================================================
+       Seitenmenü
+       ========================================================= */
+    const body = document.body;
+    function openMenu() {
+      body.classList.add("menu-open");
+      $("menuBtn").setAttribute("aria-expanded", "true");
+      $("sideMenu").setAttribute("aria-hidden", "false");
+      $("closeBtn").focus();
+    }
+    function closeMenu() {
+      if (!body.classList.contains("menu-open")) return;
+      body.classList.remove("menu-open");
+      $("menuBtn").setAttribute("aria-expanded", "false");
+      $("sideMenu").setAttribute("aria-hidden", "true");
+    }
+    $("menuBtn").addEventListener("click", openMenu);
+    $("closeBtn").addEventListener("click", closeMenu);
+    $("overlay").addEventListener("click", closeMenu);
+    $("sideNav").addEventListener("click", (e) => { if (e.target.closest("a")) closeMenu(); });
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape") return;
+      if ($("confirmModal").classList.contains("show")) closeConfirm(false);
+      else if ($("orderModal").classList.contains("show")) closeModal();
+      else closeMenu();
+    });
+
+    /* =========================================================
+       Header & Menü je nach Login-Status
+       ========================================================= */
+    function renderAuthUI() {
+      const user = api.me();
+      if (user) {
+        const initials = user.name.split(/\s+/).map((p) => p[0]).slice(0, 2).join("").toUpperCase();
+        $("headerActions").innerHTML = `
+          <a href="#/konto" class="user-chip"><span class="avatar">${esc(initials)}</span><span class="hide-sm">${esc(user.name)}</span>${user.role === "betreiber" ? '<span class="role-tag hide-sm">Betreiber</span>' : ""}</a>
+          <button class="btn hide-sm" type="button" data-logout>Abmelden</button>`;
+        $("menuAuth").innerHTML = `
+          <a href="#/konto" data-route="konto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>Mein Konto</a>
+          <a href="#/" data-logout><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l-5-5 5-5M5 12h12"/></svg>Abmelden</a>`;
+      } else {
+        $("headerActions").innerHTML = `
+          <a href="#/login" class="btn hide-sm">Anmelden</a>
+          <a href="#/registrieren" class="btn btn-primary">Registrieren</a>`;
+        $("menuAuth").innerHTML = `
+          <a href="#/login" data-route="login"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h4M14 17l5-5-5-5M19 12H7"/></svg>Anmelden</a>
+          <a href="#/registrieren" data-route="registrieren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="8" r="4"/><path d="M2 21c0-4 4-6 8-6M19 14v6M16 17h6"/></svg>Registrieren</a>`;
+      }
+      $("menuAdmin").hidden = user?.role !== "betreiber";
+      $("adminSidebar").hidden = user?.role !== "betreiber";
+      updateSidebarCounts();
+      $("accountChoice").href = user ? "#/konto" : "#/login?next=konto";
+      $("orderLoginHint").hidden = !!user;
+      updateOrderButton();
+    }
+
+    document.addEventListener("click", async (e) => {
+      if (!e.target.closest("[data-logout]")) return;
+      e.preventDefault();
+      await api.logout();
+      toast("Du wurdest abgemeldet.");
+      renderAuthUI();
+      location.hash = "#/";
+    });
+
+    /* =========================================================
+       Routing
+       ========================================================= */
+    const ROUTES = {
+      "": { view: "start" },
+      "hochladen": { view: "upload", render: renderUploadView },
+      "auftraege": { view: "orders", render: renderOrders, auth: true },
+      "betreiber": { view: "admin", render: renderAdmin, auth: true, role: "betreiber" },
+      "benutzer": { view: "users", render: renderUsers, auth: true, role: "betreiber" },
+      "login": { view: "login", guestOnly: true },
+      "registrieren": { view: "register", guestOnly: true },
+      "konto": { view: "account", render: renderAccount, auth: true },
+    };
+
+    function parseHash() {
+      const raw = location.hash.replace(/^#\/?/, "");
+      const [path, query] = raw.split("?");
+      return { path, params: new URLSearchParams(query || "") };
+    }
+
+    function router() {
+      const { path, params } = parseHash();
+      const route = ROUTES[path] ? path : "";
+      const def = ROUTES[route];
+      const user = api.me();
+
+      if (def.auth && !user) { location.hash = "#/login?next=" + route; return; }
+      if (def.role && user.role !== def.role) { toast("Kein Zugriff auf diesen Bereich.", "error"); location.hash = "#/"; return; }
+      if (def.guestOnly && user) { location.hash = "#/" + (params.get("next") || ""); return; }
+
+      document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.dataset.view === def.view));
+      document.querySelectorAll("#sideNav a[data-route], #adminSidebar a[data-route]").forEach((a) => a.classList.toggle("active", a.dataset.route === route));
+
+      // "next"-Parameter zwischen Login und Registrierung weitergeben
+      const next = params.get("next");
+      $("toRegister").href = "#/registrieren" + (next ? "?next=" + next : "");
+      $("toLogin").href = "#/login" + (next ? "?next=" + next : "");
+
+      def.render?.(params);
+      if (user?.role === "betreiber") updateSidebarCounts();
+      window.scrollTo(0, 0);
+    }
+    window.addEventListener("hashchange", router);
+
+    /* =========================================================
+       Anmelden / Registrieren / Konto
+       ========================================================= */
+    $("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      $("loginError").textContent = "";
+      try {
+        const user = await api.login({ email: $("loginEmail").value.trim(), password: $("loginPassword").value });
+        e.target.reset();
+        toast("Willkommen zurück, " + user.name + "!", "success");
+        renderAuthUI();
+        location.hash = "#/" + (parseHash().params.get("next") || "");
+      } catch (err) { $("loginError").textContent = err.message; }
+    });
+
+    $("registerForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      $("registerError").textContent = "";
+      if ($("regPassword").value !== $("regPassword2").value) {
+        $("registerError").textContent = "Die Passwörter stimmen nicht überein.";
+        return;
+      }
+      try {
+        const user = await api.register({ name: $("regName").value.trim(), email: $("regEmail").value.trim(), password: $("regPassword").value });
+        e.target.reset();
+        toast("Konto erstellt – willkommen, " + user.name + "!", "success");
+        renderAuthUI();
+        location.hash = "#/" + (parseHash().params.get("next") || "");
+      } catch (err) { $("registerError").textContent = err.message; }
+    });
+
+    function renderAccount() {
+      const user = api.me();
+      $("accName").value = user.name;
+      $("accEmail").value = user.email;
+      $("accMeta").innerHTML = `
+        <dt>Rolle</dt><dd>${user.role === "betreiber" ? "Betreiber" : "Kunde"}</dd>
+        <dt>Mitglied seit</dt><dd>${fmtDate(user.createdAt)}</dd>`;
+      $("accountError").textContent = "";
+      $("passwordError").textContent = "";
+      $("deleteError").textContent = "";
+      $("deletePw").value = "";
+      const locked = user.role === "betreiber";
+      $("deleteAccountBody").hidden = locked;
+      $("deleteAccountLocked").hidden = !locked;
+      $("deletePw").required = !locked;
+    }
+
+    $("deleteAccountForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      $("deleteError").textContent = "";
+      const me = api.me();
+      if (me.role === "betreiber") return;
+      if (me.password !== $("deletePw").value) { $("deleteError").textContent = "Das Passwort ist falsch."; return; }
+      const ok = await askConfirm("Konto löschen?", "Dein Konto und alle deine Aufträge werden endgültig gelöscht.");
+      if (!ok) return;
+      try {
+        await api.deleteMe($("deletePw").value);
+        e.target.reset();
+        toast("Dein Konto wurde gelöscht.", "success");
+        renderAuthUI();
+        location.hash = "#/";
+      } catch (err) { $("deleteError").textContent = err.message; }
+    });
+
+    $("accountForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      $("accountError").textContent = "";
+      try {
+        await api.updateMe({ name: $("accName").value.trim(), email: $("accEmail").value.trim() });
+        toast("Daten gespeichert.", "success");
+        renderAuthUI();
+      } catch (err) { $("accountError").textContent = err.message; }
+    });
+
+    $("passwordForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      $("passwordError").textContent = "";
+      try {
+        await api.changePassword($("pwOld").value, $("pwNew").value);
+        e.target.reset();
+        toast("Passwort geändert.", "success");
+      } catch (err) { $("passwordError").textContent = err.message; }
+    });
+
+    $("logoutBtn").addEventListener("click", async () => {
+      await api.logout();
+      toast("Du wurdest abgemeldet.");
+      renderAuthUI();
+      location.hash = "#/";
+    });
+
+    /* =========================================================
+       Modell hochladen + prüfen + Auftrag absenden
+       ========================================================= */
+    let uploadViewer = null;
+    let pending = null;   // { name, size, ext, buffer, check }
+
+    function renderUploadView() {
+      if (!uploadViewer) {
+        try { uploadViewer = createViewer($("uploadViewer")); }
+        catch { toast("3D-Ansicht wird von diesem Browser nicht unterstützt (WebGL).", "error"); }
+      }
+      updateOrderButton();
+    }
+
+    function updateOrderButton() {
+      const user = api.me();
+      $("orderBtn").disabled = !pending || pending.check.level === "error" || !user;
+      $("orderBtn").textContent = !pending ? "Zuerst Datei hochladen"
+        : pending.check.level === "error" ? "Datei nicht druckbar"
+        : !user ? "Anmelden zum Absenden" : "Auftrag absenden";
+    }
+
+    const fileInput = $("fileInput");
+    const dropzone = $("dropzone");
+    dropzone.addEventListener("click", () => fileInput.click());
+    dropzone.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileInput.click(); } });
+    $("otherFileBtn").addEventListener("click", () => fileInput.click());
+    $("resetViewBtn").addEventListener("click", () => uploadViewer?.reset());
+    fileInput.addEventListener("change", () => { if (fileInput.files[0]) handleFile(fileInput.files[0]); fileInput.value = ""; });
+
+    const viewerWrap = $("uploadViewer");
+    ["dragenter", "dragover"].forEach((ev) => viewerWrap.addEventListener(ev, (e) => { e.preventDefault(); dropzone.classList.add("drag"); }));
+    ["dragleave", "drop"].forEach((ev) => viewerWrap.addEventListener(ev, (e) => { e.preventDefault(); dropzone.classList.remove("drag"); }));
+    viewerWrap.addEventListener("drop", (e) => { const f = e.dataTransfer.files[0]; if (f) handleFile(f); });
+
+    async function handleFile(file) {
+      const ext = file.name.split(".").pop().toLowerCase();
+      if (!["stl", "obj"].includes(ext)) { toast("Bitte eine STL- oder OBJ-Datei auswählen.", "error"); return; }
+      if (file.size > MAX_FILE_SIZE) { toast("Die Datei ist größer als 50 MB.", "error"); return; }
+
+      $("uploadLoading").classList.add("show");
+      await new Promise((r) => setTimeout(r, 30));   // Ladeanzeige zuerst zeichnen lassen
+
+      try {
+        const buffer = await file.arrayBuffer();
+        const geometry = parseModel(buffer, ext);
+        const check = checkGeometry(geometry.attributes.position.array);
+        pending = { name: file.name, size: file.size, ext, buffer, check };
+
+        uploadViewer?.show(geometry, $("color").value);
+        geometry.dispose();
+
+        dropzone.classList.add("hidden");
+        $("viewerToolbar").hidden = false;
+        $("viewerHint").hidden = false;
+
+        $("fileEmpty").hidden = true;
+        $("fileInfo").hidden = false;
+        const s = check.stats;
+        $("fileInfo").innerHTML = `
+          <dt>Name</dt><dd>${esc(file.name)}</dd>
+          <dt>Format</dt><dd>${ext.toUpperCase()}</dd>
+          <dt>Größe</dt><dd>${fmtSize(file.size)}</dd>
+          ${s ? `<dt>Maße</dt><dd>${fmtNum(s.size.x)} × ${fmtNum(s.size.y)} × ${fmtNum(s.size.z)} mm</dd>
+                 <dt>Volumen</dt><dd>${fmtNum(s.volumeCm3, 2)} cm³</dd>` : ""}`;
+
+        $("checkPanel").hidden = false;
+        $("checkResult").innerHTML = renderCheck(check);
+        $("orderError").textContent = "";
+
+        if (check.level === "error") toast("Die Datei hat Fehler und kann so nicht gedruckt werden.", "error");
+      } catch (err) {
+        console.error(err);
+        toast("Die Datei konnte nicht gelesen werden.", "error");
+      } finally {
+        $("uploadLoading").classList.remove("show");
+        updateOrderButton();
+      }
+    }
+
+    $("color").addEventListener("change", () => uploadViewer?.setColor($("color").value));
+
+    $("orderForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!api.me()) { location.hash = "#/login?next=hochladen"; return; }
+      if (!pending || pending.check.level === "error") return;
+
+      const quantity = parseInt($("quantity").value, 10);
+      if (!(quantity >= 1 && quantity <= 100)) { $("orderError").textContent = "Bitte eine Anzahl zwischen 1 und 100 angeben."; return; }
+
+      $("orderBtn").disabled = true;
+      const order = await api.createOrder({
+        fileName: pending.name,
+        fileSize: pending.size,
+        format: pending.ext.toUpperCase(),
+        check: { level: pending.check.level, items: pending.check.items },
+        stats: pending.check.stats,
+        material: $("material").value,
+        color: $("color").value,
+        quantity,
+        note: $("note").value.trim(),
+      }, { name: pending.name, ext: pending.ext, buffer: pending.buffer });
+
+      toast(`Auftrag ${order.id} wurde abgesendet!`, "success");
+      resetUpload();
+      location.hash = "#/auftraege";
+    });
+
+    function resetUpload() {
+      pending = null;
+      uploadViewer?.clear();
+      dropzone.classList.remove("hidden");
+      $("viewerToolbar").hidden = true;
+      $("viewerHint").hidden = true;
+      $("fileEmpty").hidden = false;
+      $("fileInfo").hidden = true;
+      $("checkPanel").hidden = true;
+      $("orderForm").reset();
+      updateOrderButton();
+    }
+
+    /* =========================================================
+       Meine Aufträge (Kunde)
+       ========================================================= */
+    let currentTab = "aktiv";
+    document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () => {
+      currentTab = t.dataset.tab;
+      document.querySelectorAll(".tab").forEach((x) => x.classList.toggle("active", x === t));
+      renderOrders();
+    }));
+
+    function trackerHTML(status) {
+      if (status === REJECTED) return `<div class="rejected-note">Dieser Auftrag wurde abgelehnt.</div>`;
+      const idx = STATUSES.indexOf(status);
+      return `<div class="tracker">${STATUSES.map((s, i) => `
+        <div class="t-step ${i <= idx ? "done" : ""} ${i === idx ? "current" : ""}"><div class="t-dot"></div>${s}</div>`).join("")}</div>`;
+    }
+
+    async function renderOrders() {
+      const orders = await api.myOrders();
+      const active = orders.filter((o) => !ARCHIVE_STATUSES.includes(o.status));
+      const archive = orders.filter((o) => ARCHIVE_STATUSES.includes(o.status));
+      $("countActive").textContent = active.length;
+      $("countArchive").textContent = archive.length;
+      const list = currentTab === "aktiv" ? active : archive;
+
+      if (!list.length) {
+        $("orderList").innerHTML = `
+          <div class="panel empty">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
+            <p>${currentTab === "aktiv" ? 'Keine aktiven Aufträge. <a href="#/hochladen">Jetzt Modell hochladen</a>' : "Noch keine abgeschlossenen Aufträge."}</p>
+          </div>`;
+        return;
+      }
+
+      $("orderList").innerHTML = list.map((o) => `
+        <div class="order-card">
+          <div class="order-top">
+            <span class="num">${esc(o.id)}</span>
+            <span class="meta">${esc(o.fileName)} · ${esc(o.material)}, ${esc(o.color)} · ${o.quantity}×</span>
+            <span class="meta">${fmtDate(o.createdAt)}</span>
+            <span class="right">
+              <span class="status ${statusClass(o.status)}">${esc(o.status)}</span>
+              <button class="btn btn-sm" data-details="${esc(o.id)}">Details</button>
+            </span>
+          </div>
+          ${trackerHTML(o.status)}
+        </div>`).join("");
+    }
+
+    /* =========================================================
+       Auftragsverwaltung (Betreiber)
+       ========================================================= */
+    let adminFilter = "alle";
+
+    async function renderAdmin() {
+      const orders = await api.allOrders();
+      const all = ["alle", ...STATUSES, REJECTED];
+      $("adminStats").innerHTML = all.map((s) => {
+        const n = s === "alle" ? orders.length : orders.filter((o) => o.status === s).length;
+        return `<button class="stat ${adminFilter === s ? "active" : ""}" data-filter="${s}"><strong>${n}</strong><span>${s === "alle" ? "Alle Aufträge" : s}</span></button>`;
+      }).join("");
+
+      const list = adminFilter === "alle" ? orders : orders.filter((o) => o.status === adminFilter);
+      $("adminEmpty").hidden = list.length > 0;
+      const checkLabel = { ok: "✓ OK", warn: "! Hinweise", error: "✕ Fehler" };
+
+      $("adminTable").innerHTML = list.map((o) => `
+        <tr>
+          <td><strong>${esc(o.id)}</strong></td>
+          <td>${esc(api.userName(o.userId))}</td>
+          <td>${esc(o.fileName)}</td>
+          <td><span class="check-badge ${o.check.level}">${checkLabel[o.check.level]}</span></td>
+          <td>${esc(o.material)}, ${esc(o.color)}</td>
+          <td>${o.quantity}</td>
+          <td>${fmtDate(o.createdAt)}</td>
+          <td>
+            <select data-status="${esc(o.id)}" aria-label="Status von ${esc(o.id)}">
+              ${[...STATUSES, REJECTED].map((s) => `<option ${s === o.status ? "selected" : ""}>${s}</option>`).join("")}
+            </select>
+          </td>
+          <td><button class="btn btn-sm" data-details="${esc(o.id)}">Details</button></td>
+        </tr>`).join("");
+    }
+
+    $("adminStats").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-filter]");
+      if (!b) return;
+      adminFilter = b.dataset.filter;
+      renderAdmin();
+    });
+
+    $("adminTable").addEventListener("change", async (e) => {
+      const sel = e.target.closest("[data-status]");
+      if (!sel) return;
+      await api.setStatus(sel.dataset.status, sel.value);
+      toast(`${sel.dataset.status}: Status auf „${sel.value}“ gesetzt.`, "success");
+      renderAdmin();
+    });
+
+    /* =========================================================
+       Benutzerverwaltung (Betreiber)
+       ========================================================= */
+    function updateSidebarCounts() {
+      $("sideCountOrders").textContent = store.get("orders", []).length;
+      $("sideCountUsers").textContent = store.get("users", []).length;
+    }
+
+    async function renderUsers() {
+      const users = await api.allUsers();
+      const orders = store.get("orders", []);
+      const me = api.me();
+      const showPw = $("showPasswords").checked;
+      $("usersTitle").textContent = `Konten (${users.length})`;
+
+      $("usersTable").innerHTML = users.map((u) => {
+        const isAdmin = u.role === "betreiber";
+        const n = orders.filter((o) => o.userId === u.id).length;
+        return `
+          <tr>
+            <td><strong>${esc(u.name)}</strong>${u.id === me?.id ? '<span class="you-tag">Du</span>' : ""}</td>
+            <td>${esc(u.email)}</td>
+            <td class="pw-cell">${showPw ? esc(u.password) : "••••••••"}</td>
+            <td>${isAdmin ? '<span class="role-tag">Betreiber</span>' : "Kunde"}</td>
+            <td>${n}</td>
+            <td>${fmtDate(u.createdAt)}</td>
+            <td>${isAdmin
+              ? '<button class="btn btn-sm" disabled title="Das Betreiberkonto kann nicht gelöscht werden">Geschützt</button>'
+              : `<button class="btn btn-sm btn-danger" data-delete-user="${esc(u.id)}">Löschen</button>`}</td>
+          </tr>`;
+      }).join("");
+      updateSidebarCounts();
+    }
+
+    $("showPasswords").addEventListener("change", renderUsers);
+
+    $("usersTable").addEventListener("click", async (e) => {
+      const b = e.target.closest("[data-delete-user]");
+      if (!b) return;
+      const u = store.get("users", []).find((x) => x.id === b.dataset.deleteUser);
+      if (!u) return;
+      const ok = await askConfirm(`Konto „${u.name}“ löschen?`, `Das Konto ${u.email} und alle zugehörigen Aufträge werden endgültig gelöscht.`);
+      if (!ok) return;
+      try {
+        await api.deleteUser(u.id);
+        toast(`Konto „${u.name}“ wurde gelöscht.`, "success");
+      } catch (err) { toast(err.message, "error"); }
+      renderUsers();
+    });
+
+    /* =========================================================
+       Bestätigungsdialog
+       ========================================================= */
+    let confirmResolve = null;
+    function askConfirm(title, text) {
+      $("confirmTitle").textContent = title;
+      $("confirmText").textContent = text;
+      $("confirmModal").classList.add("show");
+      $("confirmCancel").focus();
+      return new Promise((resolve) => { confirmResolve = resolve; });
+    }
+    function closeConfirm(result) {
+      $("confirmModal").classList.remove("show");
+      confirmResolve?.(result);
+      confirmResolve = null;
+    }
+    $("confirmOk").addEventListener("click", () => closeConfirm(true));
+    $("confirmCancel").addEventListener("click", () => closeConfirm(false));
+    $("confirmModal").addEventListener("click", (e) => { if (e.target === $("confirmModal")) closeConfirm(false); });
+
+    /* =========================================================
+       Auftrags-Details (Modal mit 3D-Ansicht)
+       ========================================================= */
+    let modalViewer = null;
+
+    document.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-details]");
+      if (b) openModal(b.dataset.details);
+    });
+    $("modalClose").addEventListener("click", closeModal);
+    $("orderModal").addEventListener("click", (e) => { if (e.target === $("orderModal")) closeModal(); });
+
+    async function openModal(id) {
+      const o = await api.getOrder(id);
+      if (!o) return;
+      const isAdmin = api.me()?.role === "betreiber";
+
+      $("modalTitle").innerHTML = `Auftrag ${esc(o.id)} <span class="status ${statusClass(o.status)}" style="vertical-align:middle;margin-left:8px">${esc(o.status)}</span>`;
+      $("modalTracker").innerHTML = trackerHTML(o.status);
+      const s = o.stats;
+      $("modalInfo").innerHTML = `
+        <dl class="file-info" style="margin-bottom:18px">
+          ${isAdmin ? `<dt>Kunde</dt><dd>${esc(api.userName(o.userId))}</dd>` : ""}
+          <dt>Datei</dt><dd>${esc(o.fileName)} (${fmtSize(o.fileSize)})</dd>
+          ${s ? `<dt>Maße</dt><dd>${fmtNum(s.size.x)} × ${fmtNum(s.size.y)} × ${fmtNum(s.size.z)} mm</dd>
+                 <dt>Volumen</dt><dd>${fmtNum(s.volumeCm3, 2)} cm³</dd>` : ""}
+          <dt>Material</dt><dd>${esc(o.material)}</dd>
+          <dt>Farbe</dt><dd>${esc(o.color)}</dd>
+          <dt>Anzahl</dt><dd>${o.quantity}</dd>
+          ${o.note ? `<dt>Anmerkung</dt><dd style="font-weight:400">${esc(o.note)}</dd>` : ""}
+        </dl>
+        <h3 style="font-size:1rem;margin-bottom:10px">Prüfergebnis</h3>
+        <div style="margin-bottom:18px">${renderCheck(o.check)}</div>
+        <h3 style="font-size:1rem;margin-bottom:10px">Verlauf</h3>
+        <ul class="history">${o.history.slice().reverse().map((h) => `<li><span>${esc(h.status)}</span><time>${fmtDate(h.at)}</time></li>`).join("")}</ul>`;
+
+      $("orderModal").classList.add("show");
+      body.style.overflow = "hidden";
+
+      $("modalLoading").classList.add("show");
+      try {
+        modalViewer = createViewer($("modalViewer"));
+        const file = await api.getFile(o.id);
+        if (file) {
+          const g = parseModel(file.buffer, file.ext);
+          modalViewer.show(g, o.color);
+          g.dispose();
+        } else {
+          toast("Die 3D-Datei ist in diesem Browser nicht mehr verfügbar.", "error");
+        }
+      } catch (err) {
+        console.error(err);
+      } finally {
+        $("modalLoading").classList.remove("show");
+      }
+    }
+
+    function closeModal() {
+      $("orderModal").classList.remove("show");
+      body.style.overflow = "";
+      modalViewer?.dispose();
+      modalViewer = null;
+    }
+
+    /* =========================================================
+       Start
+       ========================================================= */
+    renderAuthUI();
+    router();
+  </script>
+</body>
+</html>
