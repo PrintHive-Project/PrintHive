@@ -68,6 +68,14 @@ npm run dev:api
 
 ---
 
-## 5. Projektdokumentation
+## 5. Systemarchitektur
+
+![Systemarchitektur PrintHive](docs/architektur/systemarchitektur.png)
+
+Client-Server-Architektur mit Schichten: Browser -> Nginx (443) -> Next.js Web (3000) und Express API (5000) -> PostgreSQL (5432) und MinIO (9000). Details, Ports und Upload-Ablauf: [docs/architektur/ARCHITECTURE.md](docs/architektur/ARCHITECTURE.md). Regeln für KI-Agents: [AGENTS.md](AGENTS.md).
+
+---
+
+## 6. Projektdokumentation
 Alle technischen Spezifikationen, Architekturdiagramme und Sicherheitsrichtlinien befinden sich im Ordner:
 -> **[docs/](docs/)**

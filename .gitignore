@@ -60,6 +60,6 @@ desktop.ini
 .agent/
 .gemini/
 GEMINI.md
-AGENTS.md
+# AGENTS.md ist bewusst versioniert (Team-Regeln und Architektur fuer alle Agents)
 *.bak
 
