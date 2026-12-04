@@ -24,6 +24,10 @@ jobs:
       - name: Install Dependencies
         run: npm ci
 
+      # shared-types zeigt auf ./dist, die API braucht deshalb zuerst den Build
+      - name: Build Shared Types
+        run: npm run build --workspace=packages/shared-types
+
       - name: Typecheck Shared Types
         run: npm run typecheck --workspace=packages/shared-types
 
