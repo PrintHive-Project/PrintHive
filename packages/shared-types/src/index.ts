@@ -14,13 +14,22 @@ export interface UserDto {
 }
 
 export type OrderStatus =
-  | 'PENDING_UPLOAD'
-  | 'ANALYZING'
-  | 'ANALYSIS_FAILED'
-  | 'READY_FOR_PRINT'
-  | 'PRINTING'
-  | 'COMPLETED'
-  | 'CANCELLED';
+  | 'DRAFT' // Entwurf
+  | 'SUBMITTED' // Eingegangen
+  | 'PRINTING' // In Druck
+  | 'DONE' // Fertig
+  | 'REJECTED' // Abgelehnt
+  | 'ARCHIVED'; // Archiviert
+
+// Deutsche Anzeigenamen fuer die Auftragsstatus
+export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
+  DRAFT: 'Entwurf',
+  SUBMITTED: 'Eingegangen',
+  PRINTING: 'In Druck',
+  DONE: 'Fertig',
+  REJECTED: 'Abgelehnt',
+  ARCHIVED: 'Archiviert',
+};
 
 export interface BoundingBox {
   x: number; // Breite in mm
@@ -28,8 +37,12 @@ export interface BoundingBox {
   z: number; // Hoehe in mm
 }
 
+export type CheckStatus = 'PENDING' | 'PASSED' | 'FAILED';
+
 export interface MeshAnalysisResult {
-  isWatertight: boolean;      // Ist das Modell geschlossen / mannigfaltig?
+  checkStatus: CheckStatus;  // Ergebnis der Mesh-Pruefung
+  isWatertight: boolean;     // Ist das Modell geschlossen / mannigfaltig?
+  fitsBuildVolume: boolean;  // Passt das Modell in den Bauraum?
   vertexCount: number;       // Anzahl Eckpunkte
   triangleCount: number;     // Anzahl Dreiecke
   volumeCm3: number;         // Berechnetes Volumen in Kubikzentimetern
@@ -37,11 +50,14 @@ export interface MeshAnalysisResult {
   warnings: string[];        // Warnungen (z. B. Wandstaerke zu gering)
 }
 
+// Entscheidung offen, siehe Issue #35
+export type Material = 'PLA' | 'PETG';
+
 export interface PrintSettings {
-  material: 'PLA' | 'PETG' | 'ABS' | 'RESIN';
-  layerHeightMm: 0.12 | 0.16 | 0.20 | 0.28;
-  infillPercent: number; // z. B. 15, 20, 50, 100
+  material: Material;
   color: string;
+  quantity: number;
+  note?: string;
 }
 
 export interface OrderDto {
@@ -49,11 +65,11 @@ export interface OrderDto {
   userId: string;
   fileName: string;
   fileSizeBytes: number;
-  s3Key: string;
+  fileKey: string;
   status: OrderStatus;
   analysis?: MeshAnalysisResult;
   settings?: PrintSettings;
-  priceCalculatedEur?: number;
+  rejectReason?: string;
   createdAt: string;
   updatedAt: string;
 }
