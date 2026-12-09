@@ -8,7 +8,6 @@ Dieses Repository enthält den kompletten Code von PrintHive, einer Web-Plattfor
 - **Weg einer Anfrage:** Browser -> Nginx (443, einziger offener Port) -> Next.js Web (3000) bzw. Express API (5000) -> PostgreSQL (5432) und MinIO (9000).
 - **Mesh-Prüfung:** Modul in der API, läuft in einem Worker Thread. Ziel: 50 MB in höchstens 10 Sekunden. Upload-Limit: 100 MB.
 - **Betrieb:** Alle Container laufen per Docker Compose auf einem eigenen Server.
-- **Kannziele:** Preiskalkulation und Statusmails über einen externen Mail-Server (SMTP, 587).
 - **Details:** Ports, Verbindungen, Upload-Ablauf und Abweichungen im aktuellen Stand stehen in [docs/architektur/ARCHITECTURE.md](docs/architektur/ARCHITECTURE.md). Diagramm: [docs/architektur/systemarchitektur.png](docs/architektur/systemarchitektur.png).
 
 ## Regeln

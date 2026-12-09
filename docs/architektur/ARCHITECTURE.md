@@ -1,6 +1,6 @@
 # PrintHive - Systemarchitektur
 
-> **Stand:** 03.12.2026 (PRE404-Übung, Team PrintHive)
+> **Stand:** 09.12.2026 (PRE404-Übung, Team PrintHive, überarbeitet nach Feedback: ohne Kannziele und Nutzer-Box)
 > **Status:** Zielbild. Was im aktuellen Code noch anders läuft, steht unter [Abweichungen im aktuellen Stand](#abweichungen-im-aktuellen-stand).
 
 ![Systemarchitektur PrintHive](systemarchitektur.png)
@@ -22,11 +22,10 @@ PrintHive ist eine Web-Plattform für 3D-Druckaufträge. Kunden laden ein 3D-Mod
 | Client | Browser-Client | Next.js 14, React, Three.js (react-three-fiber) | - | - | Oberfläche für Kunde, Betreiber und Admin. STL-Vorschau sofort lokal (STLLoader) |
 | Eingang | Nginx | Reverse Proxy | ja | 443 | Einziger Eingang von außen, HTTPS, verteilt Anfragen an die Container |
 | Logik | Next.js Web | `apps/web` | ja | 3000 | Liefert die Seiten an den Browser aus |
-| Logik | Express API | `apps/api`, Node.js 20, TypeScript | ja | 5000 | Login und Benutzer, Modell-Upload, Mesh-Prüfung, Aufträge und Status, Download-Links. Kannziel: Preis, E-Mail |
+| Logik | Express API | `apps/api`, Node.js 20, TypeScript | ja | 5000 | Login und Benutzer, Modell-Upload, Mesh-Prüfung, Aufträge und Status, Download-Links |
 | Logik | Mesh-Prüfung | Modul in der API, Node `worker_threads` | - | - | Prüft, ob das Modell dicht ist und in den Drucker passt |
 | Daten | PostgreSQL 16 | `printhive_db` | ja | 5432 | Benutzer, Rollen, Aufträge, Statusverlauf, Prüfergebnisse (als JSON) |
 | Daten | MinIO | S3-kompatibler Object Storage | ja | 9000 | 3D-Originaldateien, Thumbnails, G-Code, befristete Download-Links |
-| Extern | Mail-Server | bestehender Anbieter, SMTP | - | 587 | Kannziel: Statusmails an Kunden |
 
 ## Verbindungen (Ports und Protokolle)
 
@@ -40,7 +39,6 @@ Jede Verbindung ist ein Pfeilpaar aus Anfrage und Antwort.
 | 4 | Express API | PostgreSQL | 5432 | SQL (pg-Client) | Daten lesen und schreiben |
 | 5 | Express API | MinIO | 9000 | S3 (AWS S3 SDK) | 3D-Dateien speichern und lesen |
 | 6 | Nginx | MinIO | 9000 | HTTP, signierter Link | Download für Betreiber über befristeten Link |
-| 7 | Express API | Mail-Server | 587 | SMTP | Statusmails (Kannziel) |
 
 **Netz-Regel:** Nach außen ist nur Port 443 offen. Alle anderen Verbindungen laufen im internen Docker-Netz.
 
@@ -58,8 +56,6 @@ Jede Verbindung ist ein Pfeilpaar aus Anfrage und Antwort.
 
 - **Großer Rahmen:** logische Grenze (eigener Server, Browser-Client)
 - **Box mit Docker-Logo:** eigener Docker-Container
-- **Durchgezogene Box:** Muss-Funktion laut Lastenheft
-- **Gestrichelte Box:** Kannziel (Preiskalkulation, E-Mail-Benachrichtigung, externer Mail-Server)
 - **Pfeilpaar:** Anfrage (Hinpfeil) und Antwort (Rückpfeil), beschriftet mit Port und Protokoll
 - **Gelbe Säule:** Nginx als einziger Eingang von außen, nur Port 443 (HTTPS) ist offen, alles andere läuft im internen Docker-Netz
 
@@ -73,7 +69,6 @@ Jede Verbindung ist ein Pfeilpaar aus Anfrage und Antwort.
 - **PostgreSQL:** Tabellen mit klaren Beziehungen, Prüfergebnisse direkt als JSON, kostenlos.
 - **MinIO:** Speichert die 3D-Dateien so wie ein Ordner am Server, nur mit befristeten Download-Links. Große Dateien bleiben aus der Datenbank draußen, und es kostet nichts.
 - **Eigener Server mit Docker Compose:** Startet alles mit einem einzigen Befehl und verursacht keine laufenden Kosten.
-- **Externer Mail-Server (Kannziel):** Die Mails kommen zuverlässig an, ohne dass wir einen eigenen Mailserver betreiben.
 
 ## Monorepo-Struktur
 
