@@ -1,0 +1,17 @@
+{
+  // Live Server soll die Seite nicht neu laden, wenn die API ihre Datenbank oder Server-Dateien schreibt.
+  // Sonst bricht z. B. die Registrierung ab, bevor das Feld für den Bestätigungscode erscheint.
+  "liveServer.settings.ignoreFiles": [
+    ".vscode/**",
+    "**/*.scss",
+    "**/*.sass",
+    "**/*.ts",
+    "**/node_modules/**",
+    "**/apps/api/**",
+    "**/*.db",
+    "**/*.db-wal",
+    "**/*.db-shm",
+    "**/.env",
+    "**/*.log"
+  ]
+}

@@ -372,7 +372,6 @@
     .admin-sidebar .side-sep { height: 1px; background: var(--border); margin: 12px 6px; }
 
     /* ---------- Benutzerverwaltung ---------- */
-    .pw-cell { font-family: Consolas, "Courier New", monospace; }
     .toggle { display: inline-flex; align-items: center; gap: 8px; font-size: 0.9rem; font-weight: 600; cursor: pointer; }
     .panel-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 14px; }
     .panel-head h2 { margin: 0; flex: 1; }
@@ -729,18 +728,17 @@
     <section class="view" data-view="users">
       <div class="page-head">
         <h1>Benutzerverwaltung</h1>
-        <p>Alle registrierten Konten mit ihren Anmeldedaten. Kundenkonten können hier gelöscht werden.</p>
+        <p>Alle registrierten Konten. Passwörter werden nur verschlüsselt gespeichert. Kundenkonten können hier gelöscht werden.</p>
       </div>
       <div class="panel">
         <div class="panel-head">
           <h2 id="usersTitle">Konten</h2>
-          <label class="toggle"><input type="checkbox" id="showPasswords"> Passwörter anzeigen</label>
         </div>
         <div class="table-wrap">
           <table>
             <thead>
               <tr>
-                <th>Name</th><th>E-Mail</th><th>Passwort</th><th>Rolle</th><th>Aufträge</th><th>Registriert</th><th></th>
+                <th>Name</th><th>E-Mail</th><th>E-Mail bestätigt</th><th>Rolle</th><th>Aufträge</th><th>Registriert</th><th></th>
               </tr>
             </thead>
             <tbody id="usersTable"></tbody>
@@ -788,20 +786,42 @@
           <div class="field">
             <label for="regEmail">E-Mail</label>
             <input type="email" id="regEmail" autocomplete="email" required>
+            <small style="color:var(--muted)">Wir schicken dir einen Bestätigungscode an diese Adresse.</small>
           </div>
           <div class="field-row">
             <div class="field">
               <label for="regPassword">Passwort</label>
-              <input type="password" id="regPassword" autocomplete="new-password" minlength="6" required>
+              <input type="password" id="regPassword" autocomplete="new-password" minlength="8" required>
             </div>
             <div class="field">
               <label for="regPassword2">Passwort wiederholen</label>
-              <input type="password" id="regPassword2" autocomplete="new-password" minlength="6" required>
+              <input type="password" id="regPassword2" autocomplete="new-password" minlength="8" required>
             </div>
           </div>
           <div class="form-error" id="registerError"></div>
-          <button type="submit" class="btn btn-primary btn-lg">Konto erstellen</button>
+          <button type="submit" class="btn btn-primary btn-lg" id="registerBtn">Konto erstellen</button>
           <p class="alt">Schon registriert? <a href="#/login" id="toLogin">Anmelden</a></p>
+        </form>
+      </div>
+    </section>
+
+    <!-- ===== E-Mail bestätigen ===== -->
+    <section class="view" data-view="verify">
+      <div class="auth-box">
+        <div class="page-head" style="text-align:center">
+          <h1>E-Mail bestätigen</h1>
+          <p>Wir haben einen 6-stelligen Code an <strong id="verifyEmail"></strong> geschickt. Schau auch im Spam-Ordner nach.</p>
+        </div>
+        <form class="panel" id="verifyForm">
+          <div class="field">
+            <label for="verifyCode">Bestätigungscode</label>
+            <input type="text" id="verifyCode" inputmode="numeric" autocomplete="one-time-code" pattern="\d{6}" maxlength="6" required
+                   style="font-size:1.4rem;letter-spacing:0.4em;text-align:center">
+          </div>
+          <div class="form-error" id="verifyError"></div>
+          <button type="submit" class="btn btn-primary btn-lg">Bestätigen</button>
+          <p class="alt">Keinen Code bekommen? <a href="#" id="resendCode">Code erneut senden</a></p>
+          <p class="alt" style="font-size:0.82rem">Falsche Adresse? <a href="#/registrieren">Neu registrieren</a></p>
         </form>
       </div>
     </section>
@@ -823,6 +843,16 @@
             <label for="accEmail">E-Mail</label>
             <input type="email" id="accEmail" required>
           </div>
+          <div id="accEmailVerify" hidden>
+            <p style="color:var(--muted);font-size:0.9rem;margin-bottom:10px">
+              Wir haben einen Code an <strong id="accPendingEmail"></strong> geschickt. Die neue Adresse gilt erst nach der Bestätigung.
+            </p>
+            <div class="field">
+              <label for="accEmailCode">Bestätigungscode</label>
+              <input type="text" id="accEmailCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
+            </div>
+            <button type="button" class="btn" id="accEmailConfirm" style="margin-bottom:14px">E-Mail bestätigen</button>
+          </div>
           <dl class="file-info" id="accMeta" style="margin-bottom:16px"></dl>
           <div class="form-error" id="accountError"></div>
           <button type="submit" class="btn btn-primary">Speichern</button>
@@ -837,14 +867,14 @@
             </div>
             <div class="field">
               <label for="pwNew">Neues Passwort</label>
-              <input type="password" id="pwNew" autocomplete="new-password" minlength="6" required>
+              <input type="password" id="pwNew" autocomplete="new-password" minlength="8" required>
             </div>
             <div class="form-error" id="passwordError"></div>
             <button type="submit" class="btn">Passwort ändern</button>
           </form>
           <div class="panel">
             <h2>Abmelden</h2>
-            <p style="color:var(--muted);margin-bottom:14px">Du wirst auf diesem Gerät abgemeldet.</p>
+            <p style="color:var(--muted);margin-bottom:14px">Du bleibst auf diesem Gerät 30 Tage angemeldet, bis du dich hier abmeldest.</p>
             <button class="btn btn-danger" id="logoutBtn" type="button">Abmelden</button>
           </div>
           <form class="panel danger-panel" id="deleteAccountForm">
@@ -977,57 +1007,91 @@
       },
     };
 
-    // Demo-Betreiberkonto anlegen, falls noch nicht vorhanden
-    (function seed() {
-      const users = store.get("users", []);
-      if (!users.some((u) => u.role === "betreiber")) {
-        users.push({ id: "u-admin", name: "PrintHive Betreiber", email: "betreiber@printhive.at", password: "betreiber", role: "betreiber", createdAt: new Date().toISOString() });
-        store.set("users", users);
+    /* =========================================================
+       Server-API (apps/api): Konten, Login und Sitzungen.
+       Der Login-Token bleibt im localStorage, dadurch bleibt man 30 Tage eingeloggt.
+       ========================================================= */
+    const API_BASE = window.PRINTHIVE_API_URL || "http://localhost:5000/api/v1";
+
+    class ApiError extends Error {
+      constructor(message, code, status) { super(message); this.code = code; this.status = status; }
+    }
+
+    async function request(method, path, body) {
+      const headers = {};
+      const token = store.get("token", null);
+      if (token) headers.Authorization = "Bearer " + token;
+      if (body !== undefined) headers["Content-Type"] = "application/json";
+      let res;
+      try {
+        res = await fetch(API_BASE + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+      } catch {
+        throw new ApiError("Der Server ist nicht erreichbar. Läuft die API (npm run dev:api)?", "NETWORK", 0);
       }
-    })();
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.success) {
+        // Sitzung abgelaufen oder ungültig: lokal abmelden
+        if (res.status === 401 && token) { store.set("token", null); currentUser = null; }
+        throw new ApiError(json?.error?.message || "Unbekannter Fehler (" + res.status + ").", json?.error?.code, res.status);
+      }
+      return json.data;
+    }
+
+    // Server-Rollen (shared-types) auf die Rollen der Oberfläche abbilden
+    const toClientUser = (u) => u && { ...u, role: u.role === "customer" ? "kunde" : "betreiber" };
+
+    let currentUser = null;   // eingeloggter Benutzer (aus GET /auth/me)
+    let userCache = [];       // Benutzerliste für den Betreiber
+
+    function startSession(session) {
+      store.set("token", session.token);
+      currentUser = toClientUser(session.user);
+      return currentUser;
+    }
 
     const api = {
-      // GET /api/auth/me
-      me() {
-        const id = store.get("session", null);
-        return store.get("users", []).find((u) => u.id === id) || null;
+      // Beim Seitenstart: gespeicherten Token prüfen
+      async init() {
+        if (!store.get("token", null)) return;
+        try { currentUser = toClientUser(await request("GET", "/auth/me")); }
+        catch (err) { if (err.code === "NETWORK") toast(err.message, "error"); }
       },
-      // POST /api/auth/register
+      // GET /auth/me (zwischengespeichert)
+      me() { return currentUser; },
+      // POST /auth/register -> Code wird per Mail geschickt
       async register({ name, email, password }) {
-        const users = store.get("users", []);
-        if (users.some((u) => u.email.toLowerCase() === email.toLowerCase())) throw new Error("Diese E-Mail-Adresse ist bereits registriert.");
-        const user = { id: "u-" + Date.now(), name, email, password, role: "kunde", createdAt: new Date().toISOString() };
-        users.push(user);
-        store.set("users", users);
-        store.set("session", user.id);
-        return user;
+        return request("POST", "/auth/register", { name, email, password });
       },
-      // POST /api/auth/login
+      // POST /auth/register/verify -> eingeloggt
+      async verifyRegistration(email, code) {
+        return startSession(await request("POST", "/auth/register/verify", { email, code }));
+      },
+      // POST /auth/register/resend
+      async resendCode(email) { return request("POST", "/auth/register/resend", { email }); },
+      // POST /auth/login
       async login({ email, password }) {
-        const user = store.get("users", []).find((u) => u.email.toLowerCase() === email.toLowerCase() && u.password === password);
-        if (!user) throw new Error("E-Mail oder Passwort ist falsch.");
-        store.set("session", user.id);
-        return user;
+        return startSession(await request("POST", "/auth/login", { email, password }));
       },
-      // POST /api/auth/logout
-      async logout() { store.set("session", null); },
-      // PUT /api/users/me
+      // POST /auth/logout
+      async logout() {
+        try { await request("POST", "/auth/logout"); } catch { /* lokal trotzdem abmelden */ }
+        store.set("token", null);
+        currentUser = null;
+      },
+      // PUT /users/me -> { user, emailPending? }
       async updateMe({ name, email }) {
-        const users = store.get("users", []);
-        const me = api.me();
-        if (users.some((u) => u.id !== me.id && u.email.toLowerCase() === email.toLowerCase())) throw new Error("Diese E-Mail-Adresse wird bereits verwendet.");
-        const u = users.find((x) => x.id === me.id);
-        Object.assign(u, { name, email });
-        store.set("users", users);
-        return u;
+        const r = await request("PUT", "/users/me", { name, email });
+        currentUser = toClientUser(r.user);
+        return r;
       },
-      // PUT /api/users/me/password
-      async changePassword(oldPw, newPw) {
-        const users = store.get("users", []);
-        const u = users.find((x) => x.id === api.me().id);
-        if (u.password !== oldPw) throw new Error("Das aktuelle Passwort ist falsch.");
-        u.password = newPw;
-        store.set("users", users);
+      // POST /users/me/email/verify
+      async verifyNewEmail(code) {
+        currentUser = toClientUser(await request("POST", "/users/me/email/verify", { code }));
+        return currentUser;
+      },
+      // PUT /users/me/password
+      async changePassword(oldPassword, newPassword) {
+        await request("PUT", "/users/me/password", { oldPassword, newPassword });
       },
       // POST /api/orders  (multipart: Datei + Auftragsdaten)
       async createOrder(data, file) {
@@ -1067,31 +1131,42 @@
       },
       // GET /api/orders/:id/file
       async getFile(id) { try { return await fileDB.get(id); } catch { return null; } },
-      userName(id) { return store.get("users", []).find((u) => u.id === id)?.name || "Unbekannt"; },
-      // GET /api/users  (nur Betreiber)
-      async allUsers() { return store.get("users", []); },
-      // DELETE /api/users/:id  (Betreiber) – löscht das Konto samt Aufträgen und Dateien
-      async deleteUser(id) {
-        const users = store.get("users", []);
-        const u = users.find((x) => x.id === id);
-        if (!u) throw new Error("Konto nicht gefunden.");
-        if (u.role === "betreiber") throw new Error("Das Betreiberkonto kann nicht gelöscht werden.");
-        store.set("users", users.filter((x) => x.id !== id));
-        const orders = store.get("orders", []);
-        for (const o of orders.filter((x) => x.userId === id)) {
-          try { await fileDB.delete(o.id); } catch { /* Datei-Speicher nicht verfügbar */ }
-        }
-        store.set("orders", orders.filter((x) => x.userId !== id));
-        if (store.get("session", null) === id) store.set("session", null);
+      userName(id) {
+        if (id === currentUser?.id) return currentUser.name;
+        return userCache.find((u) => u.id === id)?.name || "Unbekannt";
       },
-      // DELETE /api/users/me  (Passwort zur Bestätigung)
+      // GET /users  (nur Betreiber)
+      async allUsers() {
+        userCache = (await request("GET", "/users")).map(toClientUser);
+        return userCache;
+      },
+      // DELETE /users/:id  (Betreiber) - löscht das Konto, danach die lokal gespeicherten Aufträge
+      async deleteUser(id) {
+        await request("DELETE", "/users/" + encodeURIComponent(id));
+        userCache = userCache.filter((u) => u.id !== id);
+        await deleteLocalOrdersOf(id);
+      },
+      // DELETE /users/me  (Passwort zur Bestätigung)
       async deleteMe(password) {
-        const me = api.me();
-        if (me.role === "betreiber") throw new Error("Das Betreiberkonto kann nicht gelöscht werden.");
-        if (me.password !== password) throw new Error("Das Passwort ist falsch.");
-        await api.deleteUser(me.id);
+        const id = currentUser.id;
+        await request("DELETE", "/users/me", { password });
+        store.set("token", null);
+        currentUser = null;
+        await deleteLocalOrdersOf(id);
       },
     };
+
+    async function deleteLocalOrdersOf(userId) {
+      const orders = store.get("orders", []);
+      for (const o of orders.filter((x) => x.userId === userId)) {
+        try { await fileDB.delete(o.id); } catch { /* Datei-Speicher nicht verfügbar */ }
+      }
+      store.set("orders", orders.filter((x) => x.userId !== userId));
+    }
+
+    // Alte, unverschlüsselte Konten aus früheren Versionen aus dem Browser entfernen
+    localStorage.removeItem("printhive_users");
+    localStorage.removeItem("printhive_session");
 
     /* =========================================================
        3D-Modell einlesen (STL / OBJ)
@@ -1425,6 +1500,7 @@
       "benutzer": { view: "users", render: renderUsers, auth: true, role: "betreiber" },
       "login": { view: "login", guestOnly: true },
       "registrieren": { view: "register", guestOnly: true },
+      "bestaetigen": { view: "verify", render: renderVerify, guestOnly: true },
       "konto": { view: "account", render: renderAccount, auth: true },
     };
 
@@ -1461,16 +1537,31 @@
     /* =========================================================
        Anmelden / Registrieren / Konto
        ========================================================= */
+    // Nach Registrierung oder Login mit unbestätigter Adresse geht es zur Code-Eingabe
+    function goToVerify(email) {
+      store.set("pendingEmail", email);
+      const next = parseHash().params.get("next");
+      location.hash = "#/bestaetigen" + (next ? "?next=" + next : "");
+    }
+
     $("loginForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       $("loginError").textContent = "";
+      const email = $("loginEmail").value.trim();
       try {
-        const user = await api.login({ email: $("loginEmail").value.trim(), password: $("loginPassword").value });
+        const user = await api.login({ email, password: $("loginPassword").value });
         e.target.reset();
         toast("Willkommen zurück, " + user.name + "!", "success");
         renderAuthUI();
         location.hash = "#/" + (parseHash().params.get("next") || "");
-      } catch (err) { $("loginError").textContent = err.message; }
+      } catch (err) {
+        if (err.code !== "EMAIL_NOT_VERIFIED") { $("loginError").textContent = err.message; return; }
+        // Registrierung nicht abgeschlossen: neuen Code schicken (falls der letzte schon älter ist)
+        try { await api.resendCode(email); } catch (e2) { if (e2.code !== "RESEND_TOO_SOON") { $("loginError").textContent = e2.message; return; } }
+        e.target.reset();
+        toast("Bitte bestätige zuerst deine E-Mail-Adresse.");
+        goToVerify(email.toLowerCase());
+      }
     });
 
     $("registerForm").addEventListener("submit", async (e) => {
@@ -1480,13 +1571,47 @@
         $("registerError").textContent = "Die Passwörter stimmen nicht überein.";
         return;
       }
+      const btn = $("registerBtn");
+      btn.disabled = true;
+      btn.textContent = "E-Mail wird geprüft …";
       try {
-        const user = await api.register({ name: $("regName").value.trim(), email: $("regEmail").value.trim(), password: $("regPassword").value });
+        const r = await api.register({ name: $("regName").value.trim(), email: $("regEmail").value.trim(), password: $("regPassword").value });
         e.target.reset();
-        toast("Konto erstellt – willkommen, " + user.name + "!", "success");
+        toast("Code an " + r.email + " gesendet.", "success");
+        goToVerify(r.email);
+      } catch (err) { $("registerError").textContent = err.message; }
+      finally { btn.disabled = false; btn.textContent = "Konto erstellen"; }
+    });
+
+    function renderVerify() {
+      const email = store.get("pendingEmail", null);
+      if (!email) { location.hash = "#/registrieren"; return; }
+      $("verifyEmail").textContent = email;
+      $("verifyError").textContent = "";
+      $("verifyCode").value = "";
+      $("verifyCode").focus();
+    }
+
+    $("verifyForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      $("verifyError").textContent = "";
+      try {
+        const user = await api.verifyRegistration(store.get("pendingEmail", ""), $("verifyCode").value.trim());
+        store.set("pendingEmail", null);
+        e.target.reset();
+        toast("E-Mail bestätigt. Willkommen, " + user.name + "!", "success");
         renderAuthUI();
         location.hash = "#/" + (parseHash().params.get("next") || "");
-      } catch (err) { $("registerError").textContent = err.message; }
+      } catch (err) { $("verifyError").textContent = err.message; }
+    });
+
+    $("resendCode").addEventListener("click", async (e) => {
+      e.preventDefault();
+      $("verifyError").textContent = "";
+      try {
+        await api.resendCode(store.get("pendingEmail", ""));
+        toast("Neuer Code gesendet.", "success");
+      } catch (err) { $("verifyError").textContent = err.message; }
     });
 
     function renderAccount() {
@@ -1497,6 +1622,8 @@
         <dt>Rolle</dt><dd>${user.role === "betreiber" ? "Betreiber" : "Kunde"}</dd>
         <dt>Mitglied seit</dt><dd>${fmtDate(user.createdAt)}</dd>`;
       $("accountError").textContent = "";
+      $("accEmailVerify").hidden = true;
+      $("accEmailCode").value = "";
       $("passwordError").textContent = "";
       $("deleteError").textContent = "";
       $("deletePw").value = "";
@@ -1509,9 +1636,7 @@
     $("deleteAccountForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       $("deleteError").textContent = "";
-      const me = api.me();
-      if (me.role === "betreiber") return;
-      if (me.password !== $("deletePw").value) { $("deleteError").textContent = "Das Passwort ist falsch."; return; }
+      if (api.me().role === "betreiber") return;
       const ok = await askConfirm("Konto löschen?", "Dein Konto und alle deine Aufträge werden endgültig gelöscht.");
       if (!ok) return;
       try {
@@ -1527,8 +1652,27 @@
       e.preventDefault();
       $("accountError").textContent = "";
       try {
-        await api.updateMe({ name: $("accName").value.trim(), email: $("accEmail").value.trim() });
-        toast("Daten gespeichert.", "success");
+        const r = await api.updateMe({ name: $("accName").value.trim(), email: $("accEmail").value.trim() });
+        renderAuthUI();
+        if (r.emailPending) {
+          $("accPendingEmail").textContent = r.emailPending.email;
+          $("accEmailVerify").hidden = false;
+          $("accEmailCode").focus();
+          toast("Code an " + r.emailPending.email + " gesendet.", "success");
+        } else {
+          toast("Daten gespeichert.", "success");
+        }
+      } catch (err) { $("accountError").textContent = err.message; }
+    });
+
+    $("accEmailConfirm").addEventListener("click", async () => {
+      $("accountError").textContent = "";
+      try {
+        const user = await api.verifyNewEmail($("accEmailCode").value.trim());
+        $("accEmail").value = user.email;
+        $("accEmailVerify").hidden = true;
+        $("accEmailCode").value = "";
+        toast("Neue E-Mail-Adresse bestätigt.", "success");
         renderAuthUI();
       } catch (err) { $("accountError").textContent = err.message; }
     });
@@ -1726,6 +1870,7 @@
     let adminFilter = "alle";
 
     async function renderAdmin() {
+      try { await api.allUsers(); } catch (err) { toast(err.message, "error"); }   // für die Kundennamen
       const orders = await api.allOrders();
       const all = ["alle", ...STATUSES, REJECTED];
       $("adminStats").innerHTML = all.map((s) => {
@@ -1775,14 +1920,14 @@
        ========================================================= */
     function updateSidebarCounts() {
       $("sideCountOrders").textContent = store.get("orders", []).length;
-      $("sideCountUsers").textContent = store.get("users", []).length;
+      $("sideCountUsers").textContent = userCache.length || "";
     }
 
     async function renderUsers() {
-      const users = await api.allUsers();
+      let users;
+      try { users = await api.allUsers(); } catch (err) { toast(err.message, "error"); return; }
       const orders = store.get("orders", []);
       const me = api.me();
-      const showPw = $("showPasswords").checked;
       $("usersTitle").textContent = `Konten (${users.length})`;
 
       $("usersTable").innerHTML = users.map((u) => {
@@ -1792,7 +1937,7 @@
           <tr>
             <td><strong>${esc(u.name)}</strong>${u.id === me?.id ? '<span class="you-tag">Du</span>' : ""}</td>
             <td>${esc(u.email)}</td>
-            <td class="pw-cell">${showPw ? esc(u.password) : "••••••••"}</td>
+            <td>${u.emailVerified ? "Ja" : '<span style="color:var(--muted)">Offen</span>'}</td>
             <td>${isAdmin ? '<span class="role-tag">Betreiber</span>' : "Kunde"}</td>
             <td>${n}</td>
             <td>${fmtDate(u.createdAt)}</td>
@@ -1804,12 +1949,10 @@
       updateSidebarCounts();
     }
 
-    $("showPasswords").addEventListener("change", renderUsers);
-
     $("usersTable").addEventListener("click", async (e) => {
       const b = e.target.closest("[data-delete-user]");
       if (!b) return;
-      const u = store.get("users", []).find((x) => x.id === b.dataset.deleteUser);
+      const u = userCache.find((x) => x.id === b.dataset.deleteUser);
       if (!u) return;
       const ok = await askConfirm(`Konto „${u.name}“ löschen?`, `Das Konto ${u.email} und alle zugehörigen Aufträge werden endgültig gelöscht.`);
       if (!ok) return;
@@ -1907,8 +2050,10 @@
     /* =========================================================
        Start
        ========================================================= */
+    await api.init();   // gespeicherte Sitzung wiederherstellen
     renderAuthUI();
     router();
+    if (api.me()?.role === "betreiber") api.allUsers().then(updateSidebarCounts).catch(() => {});
   </script>
 </body>
 </html>

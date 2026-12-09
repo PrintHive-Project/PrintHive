@@ -13,6 +13,42 @@ export interface UserDto {
   createdAt: string;
 }
 
+/** Benutzer aus Sicht des Betreibers (Benutzerverwaltung) */
+export interface AdminUserDto extends UserDto {
+  emailVerified: boolean;
+}
+
+// ---------- Authentifizierung ----------
+
+export interface RegisterRequest {
+  name: string;
+  email: string;
+  password: string;
+}
+
+/** Antwort auf Registrierung bzw. E-Mail-Änderung: ein Code wurde an `email` geschickt */
+export interface VerificationPendingDto {
+  email: string;
+  codeExpiresAt: string;
+}
+
+export interface VerifyEmailRequest {
+  email: string;
+  code: string;
+}
+
+export interface LoginRequest {
+  email: string;
+  password: string;
+}
+
+/** Eingeloggte Sitzung. Der Token wird als `Authorization: Bearer <token>` mitgeschickt. */
+export interface AuthSessionDto {
+  token: string;
+  expiresAt: string;
+  user: UserDto;
+}
+
 export type OrderStatus =
   | 'PENDING_UPLOAD'
   | 'ANALYZING'

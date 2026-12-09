@@ -10,6 +10,13 @@ Dieses Repository enthält den kompletten Code von PrintHive, einer Web-Plattfor
 - **Betrieb:** Alle Container laufen per Docker Compose auf einem eigenen Server.
 - **Details:** Ports, Verbindungen, Upload-Ablauf und Abweichungen im aktuellen Stand stehen in [docs/architektur/ARCHITECTURE.md](docs/architektur/ARCHITECTURE.md). Diagramm: [docs/architektur/systemarchitektur.png](docs/architektur/systemarchitektur.png).
 
+## Zuerst prüfen: lokale `.env` (vor jeder Aufgabe)
+
+Bevor du irgendeine Aufgabe in diesem Repository bearbeitest, prüfe, ob `PrintHive/.env` existiert und `SMTP_HOST`, `SMTP_USER` und `SMTP_PASS` gesetzt sind. Fehlt die Datei oder ist einer der Werte leer, sag das dem Benutzer **als Erstes**, bevor du mit der eigentlichen Aufgabe anfängst: Jedes Teammitglied muss sich eine eigene `.env` anlegen, sonst kommen keine Bestätigungscodes per Mail an und niemand kann sich registrieren. Verweise auf die Anleitung in [README.md](README.md) (Abschnitt „Pflicht: Eigene `.env` mit E-Mail-Versand (SMTP)“). Danach darfst du mit der Aufgabe weitermachen.
+
+- Lies und zeige dabei niemals den Wert von `SMTP_PASS` oder andere Passwörter an. Prüfe nur, ob die Zeile einen Wert hat.
+- Lege die `.env` nicht mit erfundenen Zugangsdaten an und committe sie nie.
+
 ## Regeln
 
 1. **Typografie:** Nie typografische Gedankenstriche (En-Dash U+2013, Em-Dash U+2014) verwenden, nur das ASCII-Minus `-`.
