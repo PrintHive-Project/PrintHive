@@ -81,11 +81,13 @@ Das Projekt ist als npm-Monorepo aufgebaut:
 
 ## Abweichungen im aktuellen Stand
 
-Stand 03.12.2026. Diese Punkte weichen vom Zielbild ab und werden schrittweise angeglichen:
+Stand 09.12.2026. Diese Punkte weichen vom Zielbild ab und werden schrittweise angeglichen:
 
 - `docker-compose.yml` startet nur `postgres`, `minio` und `adminer`. Container für Nginx, Next.js Web und Express API fehlen noch. Web und API laufen lokal per `npm run dev` bzw. `npm run dev:api`.
 - PostgreSQL (5432), MinIO (9000, Konsole 9001) und Adminer (8080) sind auf den Host gemappt, also von außen erreichbar. Im Zielbild ist nur 443 offen. Adminer und die MinIO-Konsole sind nur für die Entwicklung gedacht.
-- Der erste Frontend-Prototyp liegt noch im Ordner `Frontend/` und nicht in `apps/web`.
+- Der erste Frontend-Prototyp liegt noch im Ordner `Frontend/` und nicht in `apps/web`. Er ruft für Konten und Login direkt die Express API auf (`http://localhost:5000/api/v1`), Aufträge speichert er noch im Browser.
+- Benutzer, Bestätigungscodes und Sitzungen speichert die API vorerst in einer SQLite-Datei (`apps/api/data/printhive.db`, Node `node:sqlite`) statt in PostgreSQL. Die Tabellen sind so angelegt, dass sie später nach PostgreSQL übernommen werden können.
+- Neue ausgehende Verbindung: Die Express API verschickt Bestätigungscodes per SMTP (Port 587 oder 465) an einen externen Mailserver und fragt für die E-Mail-Prüfung MX-Einträge per DNS (Port 53) ab. Im Diagramm ist das noch nicht eingezeichnet.
 
 ## Pflege dieser Datei
 

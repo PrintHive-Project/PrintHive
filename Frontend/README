@@ -1,5 +1,23 @@
-Regstrierte Users:
-    1) Name: PrintHive Betreiber - E-Mail: betreiber@printhive.at - Passwort: betreiber (Admin)
-    2) Name: Nicolai - E-mail: bungu@gmeil.kom - Passwort: Jungalunga
+Frontend-Prototyp (index.html)
 
-Wichtig!! Benutzer und Aufträge werden nur lokal im Browser gespeichert. Passwörter liegen dabei im Klartext.
+Starten:
+    1) Im Ordner PrintHive einmalig: npm install
+    2) API starten:                    npm run dev:api   (läuft auf http://localhost:5000)
+    3) index.html im Browser öffnen (direkt oder per Live Server)
+       Live Server: .vscode/settings.json sorgt dafür, dass er die Seite nicht neu lädt, wenn die API
+       ihre Datenbank schreibt. Fehlt die Einstellung, verschwindet nach "Konto erstellen" das Codefeld.
+
+Konten und Login:
+    - Konten liegen in der API (SQLite-Datei apps/api/data/printhive.db), nicht mehr im Browser.
+      Passwörter werden nur gehasht (scrypt) gespeichert.
+    - Registrieren geht nur mit echten E-Mail-Adressen:
+        * Format wird geprüft, Wegwerf-Adressen werden abgelehnt
+        * die Domain muss E-Mails empfangen können (MX-Eintrag im DNS)
+        * ein 6-stelliger Code wird an die Adresse geschickt, erst danach ist das Konto aktiv
+    - Ohne SMTP-Daten in der .env steht der Code in der Konsole der API (siehe .env.example).
+    - Nach dem Login bleibt man 30 Tage eingeloggt (Token im localStorage), auch nach Neustart von Browser oder API.
+    - Andere API-Adresse: vor dem Skript window.PRINTHIVE_API_URL = "http://.../api/v1" setzen.
+
+
+
+Wichtig!! Aufträge und 3D-Dateien werden weiterhin nur lokal im Browser gespeichert.

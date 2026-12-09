@@ -43,6 +43,11 @@ temp/
 # Docker Volumes & DB
 postgres_data/
 minio_data/
+# SQLite-Datei der API (Benutzer und Sitzungen, Übergangslösung)
+apps/api/data/
+*.db
+*.db-wal
+*.db-shm
 
 # OS Files
 .DS_Store
@@ -63,3 +68,6 @@ GEMINI.md
 # AGENTS.md ist bewusst versioniert (Team-Regeln und Architektur fuer alle Agents)
 *.bak
 
+
+# Private Zugangsdaten / Notizen (nur lokal)
+Frontend/Konten.txt
