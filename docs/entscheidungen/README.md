@@ -1,12 +1,12 @@
 # PrintHive - Festgelegte Entscheidungen
 
-Hier steht, was das Team verbindlich entschieden hat. Wer etwas davon ändern will, schlägt das in den [Discussions (Ideas)](https://github.com/PrintHive-Project/PrintHive/discussions/categories/ideas) vor. Nach der Zustimmung von Roger und Eric wird die Zeile hier per PR geändert (alte Entscheidung als "ersetzt" markieren, nicht löschen).
+Hier steht, was das Team verbindlich entschieden hat. Wer etwas davon ändern will, schlägt das in den [Discussions (Ideas)](https://github.com/PrintHive-Project/PrintHive/discussions/categories/ideas) vor. Nach der Zustimmung von Roger wird die Zeile hier per PR geändert (alte Entscheidung als "ersetzt" markieren, nicht löschen).
 
 | Nr. | Datum | Thema | Entscheidung | Status |
 | :--- | :--- | :--- | :--- | :--- |
 | E01 | 09.12.2026 | Git-Ablauf | GitHub Flow: Issue, Branch, PR. `main` geschützt (PR, grüne CI, 1 Freigabe, Branch aktuell, kein Force-Push, auch für Admins). Nur Squash-Merge. | gilt |
-| E02 | 09.12.2026 | Reviews | Roger gibt PRs der anderen frei. Eric gibt Rogers PRs frei (GitHub erlaubt keine Selbstfreigabe). | gilt |
-| E03 | 09.12.2026 | Versionen | SemVer-Tags mit GitHub Release: `v0.1.0`, `v0.2.0` Zwischenabnahme (13.01.2027), `v1.0.0` Projektabnahme (02.06.2027). Eric gibt Releases frei. | gilt |
+| E02 | 09.12.2026 | Reviews | Roger ist faktischer Projektleiter (Eric ist inaktiv). Roger entscheidet und merged, keine Pflicht-Freigabe durch eine zweite Person. Die CI muss grün sein. | gilt |
+| E03 | 09.12.2026 | Versionen | SemVer-Tags mit GitHub Release: `v0.1.0`, `v0.2.0` Zwischenabnahme (13.01.2027), `v1.0.0` Projektabnahme (02.06.2027). Roger gibt Releases frei. | gilt |
 | E04 | 09.12.2026 | Abhängigkeiten | Versionen fest (Lockfile, `npm ci`, feste Docker-Images). Updates nur bei Sicherheitsproblemen (Dependabot Security). Node 24 LTS. | gilt |
 | E05 | 09.12.2026 | Frontend | Upgrade auf Next.js 16 als eigener kleiner PR. Kein neuer Klick-Prototyp, Nicolais `Frontend/index.html` ist die Designvorlage. | gilt |
 | E06 | 09.12.2026 | Reihenfolge | Zuerst das Backend Ende zu Ende: Datenmodell, Datenbank, Login, Upload, Prüfung. | gilt |
