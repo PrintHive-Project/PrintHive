@@ -1,14 +1,17 @@
 import type { Server } from 'node:http';
+import path from 'node:path';
 import { createApp } from './app';
 import { config } from './config';
 import { pool } from './db/client';
 import { createStorage } from './services/storage';
+import { removeStaleTempFiles } from './services/tempFiles';
 
 let server: Server | undefined;
 
 async function start(): Promise<void> {
   const storage = createStorage(config);
   await storage.init();
+  await removeStaleTempFiles(path.join(config.uploadDir, 'tmp'));
   server = createApp({ storage }).listen(config.port, () => {
     console.log(`PrintHive Backend API läuft auf Port ${config.port} (${config.env})`);
     console.log(`Health-Check: ${config.apiUrl}/api/v1/health`);

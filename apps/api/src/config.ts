@@ -29,6 +29,7 @@ export interface AppConfig {
   uploadDir: string;
   storage: StorageConfig;
   maxUploadBytes: number;
+  minFreeDiskBytes: number; // Reserve, die Uploads nicht antasten
   buildVolume: { x: number; y: number; z: number };
 }
 
@@ -130,6 +131,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
     uploadDir: path.resolve(repoRoot, env.UPLOAD_DIR || 'storage'),
     storage: parseStorage(env),
     maxUploadBytes: parseInteger('MAX_UPLOAD_MB', env.MAX_UPLOAD_MB || '100', 1, 1024) * 1024 * 1024,
+    minFreeDiskBytes: parseInteger('MIN_FREE_DISK_GB', env.MIN_FREE_DISK_GB || '5', 0, 100_000) * 1024 ** 3,
     buildVolume: parseBuildVolume(env.BUILD_VOLUME_MM || '220x220x250'),
   };
 }
