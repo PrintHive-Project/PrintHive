@@ -63,3 +63,6 @@ GEMINI.md
 # AGENTS.md ist bewusst versioniert (Team-Regeln und Architektur fuer alle Agents)
 *.bak
 
+
+# Von Next erzeugt
+next-env.d.ts
