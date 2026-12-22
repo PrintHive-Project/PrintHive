@@ -395,3 +395,47 @@ describe('Eigenes Konto', () => {
     expect((await userRow(own.userId)).name).toBe('Test Person');
   });
 });
+
+describe('Übrig gebliebene Sitzung eines gesperrten Kontos', () => {
+  // banned direkt in der DB: die Sitzung bleibt bestehen
+  async function lockedWithSession() {
+    const own = await person();
+    await db.update(users).set({ banned: true }).where(eq(users.id, own.userId));
+    expect(await sessionsOf(own.userId)).toHaveLength(1);
+    return own;
+  }
+
+  const locked = { code: 'ACCOUNT_LOCKED', message: 'Dieses Konto ist gesperrt.' };
+
+  it('darf weder Name noch Passwort ändern', async () => {
+    const own = await lockedWithSession();
+    const name = await authPost('update-user', own.cookie, { name: 'Weg' });
+    const password = await authPost('change-password', own.cookie, {
+      currentPassword: PASSWORD,
+      newPassword: `${PASSWORD}-neu`,
+    });
+    for (const response of [name, password]) {
+      expect(response.status).toBe(403);
+      expect(response.body).toEqual(locked);
+    }
+    expect((await userRow(own.userId)).name).toBe('Test Person');
+    await db.update(users).set({ banned: false }).where(eq(users.id, own.userId));
+    expect((await signIn(own.email)).status).toBe(200);
+  });
+
+  it('darf auch die übrigen Sitzungs-Routen nicht nutzen', async () => {
+    const own = await lockedWithSession();
+    for (const route of ['get-session', 'list-sessions']) {
+      const response = await request(app).get(`/api/v1/auth/${route}`).set('Cookie', own.cookie);
+      expect(response.status, route).toBe(403);
+      expect(response.body).toEqual(locked);
+    }
+    expect((await authPost('revoke-other-sessions', own.cookie, {})).status).toBe(403);
+  });
+
+  it('kann sich noch abmelden', async () => {
+    const own = await lockedWithSession();
+    expect((await authPost('sign-out', own.cookie, {})).status).toBe(200);
+    expect(await sessionsOf(own.userId)).toEqual([]);
+  });
+});

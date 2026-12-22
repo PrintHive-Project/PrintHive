@@ -1,6 +1,6 @@
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
-import { APIError } from 'better-auth/api';
+import { APIError, createAuthMiddleware, getSessionFromCtx } from 'better-auth/api';
 import { eq } from 'drizzle-orm';
 import { config } from '../config';
 import { db } from '../db/client';
@@ -41,6 +41,21 @@ export const auth = betterAuth({
       banReason: { type: 'string', required: false, input: false, returned: false },
       banExpires: { type: 'date', required: false, input: false },
     },
+  },
+  // Auch eine uebrig gebliebene Sitzung eines gesperrten Kontos darf hier nichts mehr
+  hooks: {
+    before: createAuthMiddleware(async (ctx) => {
+      // Serveraufrufe (requireAuth) haben keinen Request und pruefen selbst
+      if (!ctx.request || ctx.path === '/sign-out' || /^\/sign-(in|up)\//.test(ctx.path)) return;
+      const session = await getSessionFromCtx(ctx, { disableRefresh: true });
+      // getSessionFromCtx kennt die Zusatzfelder im Typ nicht
+      if (session && isLocked(session.user as Parameters<typeof isLocked>[0])) {
+        throw new APIError('FORBIDDEN', {
+          code: 'ACCOUNT_LOCKED',
+          message: ACCOUNT_LOCKED_MESSAGE,
+        });
+      }
+    }),
   },
   databaseHooks: {
     session: {
