@@ -9,18 +9,19 @@ import { config } from '../src/config';
 import { db, pool } from '../src/db/client';
 import { meshResults, orderStatusHistory, orders } from '../src/db/schema';
 import { displayName } from '../src/routes/orders';
-import { analyzeStlInWorker } from '../src/services/mesh';
+import { analyzeMeshInWorker } from '../src/services/mesh';
 import { ORIGIN, resetDb, signUp } from './helpers';
 
 // Echter Worker, einzelne Tests koennen ihn scheitern lassen
 vi.mock('../src/services/mesh', async (importOriginal) => {
   const original = await importOriginal<typeof import('../src/services/mesh')>();
-  return { ...original, analyzeStlInWorker: vi.fn(original.analyzeStlInWorker) };
+  return { ...original, analyzeMeshInWorker: vi.fn(original.analyzeMeshInWorker) };
 });
 
 const app = createApp();
 const tempDir = path.join(config.uploadDir, 'tmp');
-const cubePath = path.resolve(__dirname, '../../../packages/test-assets/sample_cube.stl');
+const assets = path.resolve(__dirname, '../../../packages/test-assets');
+const cubePath = path.join(assets, 'sample_cube.stl');
 
 beforeEach(async () => {
   await resetDb();
@@ -65,7 +66,7 @@ describe('Upload', () => {
       fileName: 'wuerfel.stl',
       fileSizeBytes: cube.length,
       status: 'DRAFT',
-      analysis: { checkStatus: 'PENDING', isWatertight: null, volumeCm3: null },
+      analysis: { checkStatus: 'PASSED', isWatertight: true, volumeCm3: 8, defectEdges: [] },
     });
     expect(response.body.data.analysis.triangleCount).toBeGreaterThan(0);
     expect(response.body.data.analysis.boundingBox.x).toBeGreaterThan(0);
@@ -88,6 +89,28 @@ describe('Upload', () => {
       expect(text).not.toContain(order.fileKey);
       expect(text).not.toContain('fileKey');
     }
+  });
+
+  it('nimmt OBJ an und behält die Endung im Speicherschlüssel', async () => {
+    const { cookie } = await signUp(app);
+    const response = await upload(cookie, await readFile(path.join(assets, 'sample_cube.obj')), 'Teil.OBJ');
+    expect(response.status).toBe(201);
+    expect(response.body.data.analysis).toMatchObject({ checkStatus: 'PASSED', volumeCm3: 8 });
+    const [order] = await db.select().from(orders);
+    expect(order.fileKey).toMatch(/^[0-9a-f-]{36}\.obj$/);
+    expect(await filesIn(config.uploadDir)).toEqual([order.fileKey]);
+  });
+
+  it('liefert defekte Kanten in Upload und Detail, aber nicht in der Liste', async () => {
+    const { cookie } = await signUp(app);
+    const created = await upload(cookie, await readFile(path.join(assets, 'cube_open.stl')));
+    expect(created.body.data.analysis).toMatchObject({ checkStatus: 'FAILED', isWatertight: false });
+    expect(created.body.data.analysis.defectEdges).toHaveLength(4);
+    const id: string = created.body.data.id;
+    const single = await request(app).get(`/api/v1/orders/${id}`).set('Cookie', cookie);
+    expect(single.body.data).toEqual({ ...created.body.data, history: expect.any(Array) });
+    const list = await request(app).get('/api/v1/orders').set('Cookie', cookie);
+    expect(list.body.data[0].analysis.defectEdges).toEqual([]);
   });
 
   it('verlangt eine Anmeldung und legt nichts an', async () => {
@@ -115,10 +138,56 @@ describe('Upload', () => {
     await expectNothingStored();
   });
 
+  // "Connection: close" wie hinter Nginx: ohne Weiterlesen kommt nur ECONNRESET an
+  it('liefert frühe Fehler auch, während der Client noch sendet', async () => {
+    const small = createApp({ maxUploadBytes: 1024 * 1024 });
+    const { cookie } = await signUp(small);
+    const server = small.listen(0);
+    const { port } = server.address() as AddressInfo;
+    const body = Buffer.concat([
+      Buffer.from('--abc\r\nContent-Disposition: form-data; name="file"; filename="a.stl"\r\n\r\n'),
+      Buffer.alloc(8 * 1024 * 1024, 'a'),
+      Buffer.from('\r\n--abc--\r\n'),
+    ]);
+    const send = (headers: Record<string, string | number>) =>
+      new Promise<string>((resolve, reject) => {
+        const req = httpRequest({
+          port,
+          agent: false,
+          method: 'POST',
+          path: '/api/v1/orders/upload',
+          headers: {
+            origin: ORIGIN,
+            'content-type': 'multipart/form-data; boundary=abc',
+            ...headers,
+          },
+        });
+        req.on('response', (res) => {
+          let text = '';
+          res.on('data', (chunk: Buffer) => (text += chunk.toString()));
+          res.on('end', () => resolve(`${res.statusCode} ${JSON.parse(text).error.code}`));
+        });
+        req.on('error', reject);
+        req.end(body);
+      });
+    try {
+      // Mit Laengenangabe (vorab) und ohne (erst multer merkt es)
+      for (let i = 0; i < 5; i += 1) {
+        expect(await send({ cookie, 'content-length': body.length })).toBe('413 FILE_TOO_LARGE');
+        expect(await send({ cookie })).toBe('413 FILE_TOO_LARGE');
+        expect(await send({ 'content-length': body.length })).toBe('401 UNAUTHENTICATED');
+      }
+    } finally {
+      server.closeAllConnections();
+      server.close();
+    }
+    await expectNothingStored();
+  });
+
   it('lehnt andere Endungen mit 415 ab, .STL ist erlaubt', async () => {
     const cube = await readFile(cubePath);
     const { cookie } = await signUp(app);
-    for (const name of ['modell.obj', 'modell.stl.exe', 'modell']) {
+    for (const name of ['modell.3mf', 'modell.stl.exe', 'modell']) {
       const response = await upload(cookie, cube, name);
       expect(response.status, name).toBe(415);
       expect(response.body.error.code).toBe('UNSUPPORTED_FILE_TYPE');
@@ -132,7 +201,7 @@ describe('Upload', () => {
     for (const content of ['das ist kein Modell', '', 'solid x\nendsolid x\n']) {
       const response = await upload(cookie, content);
       expect(response.status, content).toBe(422);
-      expect(response.body.error.code).toBe('INVALID_STL');
+      expect(response.body.error.code).toBe('INVALID_MODEL');
     }
     await expectNothingStored();
   });
@@ -195,7 +264,7 @@ describe('Upload', () => {
 
   it('legt bei abgebrochener Prüfung einen Entwurf mit PENDING an', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    vi.mocked(analyzeStlInWorker).mockRejectedValueOnce(new Error('Zeitlimit'));
+    vi.mocked(analyzeMeshInWorker).mockRejectedValueOnce(new Error('Zeitlimit'));
     const { cookie } = await signUp(app);
     const response = await upload(cookie, await readFile(cubePath));
     expect(response.status).toBe(201);

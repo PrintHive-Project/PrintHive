@@ -1,16 +1,16 @@
 import { readFileSync } from 'node:fs';
 import { parentPort, workerData } from 'node:worker_threads';
-import { StlFormatError } from './errors';
-import { analyzeStl } from './stl';
+import { MeshFormatError } from './errors';
+import { analyzeMesh } from './analyze';
 import type { WorkerInput, WorkerOutput } from './types';
 
-function run({ filePath, buildVolume }: WorkerInput): WorkerOutput {
+function run({ filePath, format, buildVolume }: WorkerInput): WorkerOutput {
   try {
-    return { ok: true, report: analyzeStl(readFileSync(filePath), buildVolume) };
+    return { ok: true, report: analyzeMesh(readFileSync(filePath), format, buildVolume) };
   } catch (error) {
     return {
       ok: false,
-      formatError: error instanceof StlFormatError,
+      formatError: error instanceof MeshFormatError,
       message: error instanceof Error ? error.message : String(error),
     };
   }

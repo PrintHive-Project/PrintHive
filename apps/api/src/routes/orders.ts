@@ -6,7 +6,7 @@ import multer from 'multer';
 import type { OrderDetailDto, OrderDto } from '@printhive/shared-types';
 import { requireAuth, requireRole, type AuthUser } from '../auth/middleware';
 import { config } from '../config';
-import { HttpError, asyncHandler, errorBody, sendData } from '../http';
+import { HttpError, asyncHandler, sendData, sendError } from '../http';
 import { parseInput } from '../validation';
 import { createOrder, getOrder, listOrders } from '../services/orders';
 import { changeStatus, statusInput, submitInput, submitOrder } from '../services/orderStatus';
@@ -82,8 +82,8 @@ export function createOrdersRouter(options: OrdersOptions): Router {
     defParamCharset: 'utf8',
     limits: { fileSize: options.maxUploadBytes, files: 1, fields: 0 },
     fileFilter: (_req, file, done) => {
-      if (!displayName(file.originalname).toLowerCase().endsWith('.stl')) {
-        done(new HttpError(415, 'UNSUPPORTED_FILE_TYPE', 'Nur STL-Dateien sind erlaubt.'));
+      if (!/\.(stl|obj)$/i.test(displayName(file.originalname))) {
+        done(new HttpError(415, 'UNSUPPORTED_FILE_TYPE', 'Nur STL- und OBJ-Dateien sind erlaubt.'));
         return;
       }
       done(null, true);
@@ -96,10 +96,8 @@ export function createOrdersRouter(options: OrdersOptions): Router {
     keyGenerator: (req) => currentUser(req).id,
     standardHeaders: 'draft-8',
     legacyHeaders: false,
-    handler: (_req, res) => {
-      res
-        .status(429)
-        .json(errorBody('RATE_LIMITED', 'Zu viele Uploads. Bitte warte eine Stunde.'));
+    handler: (req, res) => {
+      sendError(req, res, 429, 'RATE_LIMITED', 'Zu viele Uploads. Bitte warte eine Stunde.');
     },
   });
 

@@ -59,7 +59,7 @@ Jede Verbindung ist ein Pfeilpaar aus Anfrage und Antwort.
 | `GET /api/v1/health` | nein | API und Datenbank erreichbar |
 | `/api/v1/auth/*` | teils | Registrieren, Anmelden, Abmelden, Sitzung (Better-Auth) |
 | `GET /api/v1/me` | ja | eigener Benutzer |
-| `POST /api/v1/orders/upload` | ja | STL hochladen, prüfen, Entwurf anlegen |
+| `POST /api/v1/orders/upload` | ja | STL oder OBJ hochladen, prüfen, Entwurf anlegen |
 | `GET /api/v1/orders` | ja | eigene Aufträge (neueste zuerst, höchstens 100) |
 | `GET /api/v1/orders/:id` | ja | ein Auftrag mit Statusverlauf (eigene; Betreiber und Admin auch fremde außer Entwürfe) |
 | `POST /api/v1/orders/:id/submit` | Eigentümer | Entwurf mit bestandener Prüfung absenden (Material, Menge, Farbe, Notiz) |
@@ -107,8 +107,7 @@ Stand 03.12.2026. Diese Punkte weichen vom Zielbild ab und werden schrittweise a
 - Der erste Frontend-Prototyp liegt noch im Ordner `Frontend/` und nicht in `apps/web`.
 - Die API speichert Uploads standardmäßig im Dateisystem (E10), mit `STORAGE_DRIVER=s3` im S3-Speicher. Sie prüft die Datei, bevor sie gespeichert wird.
 - MinIO ist eingestellt (`minio/minio` archiviert, Images entfernt). Stattdessen läuft der gepflegte Fork `pgsty/silo` (früher `pgsty/minio`) mit fester Version. Die API nutzt nur das S3-Protokoll.
-- Die Mesh-Prüfung liefert vorerst nur die Zahl der Dreiecke und die Maße (inkl. Passt-in-den-Bauraum). Dichtheit, Eckpunkte und Volumen fehlen noch, der Prüfstatus bleibt `PENDING`.
-- Uploads sind vorerst nur als STL möglich.
+- Die Wandstärke wird nur als Hinweis an einer Stichprobe geprüft (höchstens 2000 Dreiecke, 2 s), nie als Fehler gewertet.
 
 ## Pflege dieser Datei
 

@@ -127,6 +127,8 @@ export const orders = pgTable(
     check('orders_material_check', sql`${table.status} = 'DRAFT' OR ${table.material} IS NOT NULL`),
     check('orders_quantity_check', sql`${table.quantity} >= 1`),
     index('orders_user_id_created_at_idx').on(table.userId, table.createdAt),
+    // Betreiber-Liste: nach Status filtern, aelteste zuerst
+    index('orders_status_created_at_idx').on(table.status, table.createdAt),
   ]
 );
 
@@ -158,5 +160,6 @@ export const meshResults = pgTable('mesh_results', {
   volumeCm3: real('volume_cm3'),
   bbox: jsonb('bbox').$type<BoundingBox>(),
   warnings: jsonb('warnings').$type<string[]>().notNull().default([]),
+  defectEdges: jsonb('defect_edges').$type<number[][]>().notNull().default([]),
   checkedAt: timestamp('checked_at', { withTimezone: true }),
 });

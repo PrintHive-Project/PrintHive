@@ -1,14 +1,5 @@
-import { StlFormatError } from './errors';
-import type { BuildVolume, MeshReport } from './types';
-
-interface Bounds {
-  minX: number;
-  maxX: number;
-  minY: number;
-  maxY: number;
-  minZ: number;
-  maxZ: number;
-}
+import { MeshFormatError } from './errors';
+import { MeshBuilder, type TriangleMesh } from './mesh';
 
 interface Cursor {
   pos: number;
@@ -17,70 +8,6 @@ interface Cursor {
 interface Word {
   start: number;
   end: number;
-}
-
-function createBounds(): Bounds {
-  return {
-    minX: Infinity,
-    maxX: -Infinity,
-    minY: Infinity,
-    maxY: -Infinity,
-    minZ: Infinity,
-    maxZ: -Infinity,
-  };
-}
-
-function expandBounds(bounds: Bounds, x: number, y: number, z: number): void {
-  if (x < bounds.minX) bounds.minX = x;
-  if (x > bounds.maxX) bounds.maxX = x;
-  if (y < bounds.minY) bounds.minY = y;
-  if (y > bounds.maxY) bounds.maxY = y;
-  if (z < bounds.minZ) bounds.minZ = z;
-  if (z > bounds.maxZ) bounds.maxZ = z;
-}
-
-function roundToFourDecimals(value: number): number {
-  return Math.round(value * 10000) / 10000;
-}
-
-function buildReport(
-  buildVolume: BuildVolume,
-  triangleCount: number,
-  bounds: Bounds,
-): MeshReport {
-  if (triangleCount === 0) {
-    throw new StlFormatError('Die STL-Datei enthält keine Dreiecke.');
-  }
-
-  const sizeX = bounds.maxX - bounds.minX;
-  const sizeY = bounds.maxY - bounds.minY;
-  const sizeZ = bounds.maxZ - bounds.minZ;
-
-  if (!Number.isFinite(sizeX) || !Number.isFinite(sizeY) || !Number.isFinite(sizeZ)) {
-    throw new StlFormatError('Die Ausdehnung der STL-Datei ist nicht endlich.');
-  }
-
-  // Erst runden, damit Float-Rauschen nicht über den Bauraum entscheidet
-  const boundingBox = {
-    x: roundToFourDecimals(sizeX),
-    y: roundToFourDecimals(sizeY),
-    z: roundToFourDecimals(sizeZ),
-  };
-  const fitsBuildVolume =
-    boundingBox.x <= buildVolume.x &&
-    boundingBox.y <= buildVolume.y &&
-    boundingBox.z <= buildVolume.z;
-
-  return {
-    checkStatus: 'PENDING',
-    isWatertight: null,
-    fitsBuildVolume,
-    vertexCount: null,
-    triangleCount,
-    volumeCm3: null,
-    boundingBox,
-    warnings: ['Dichtheitsprüfung noch nicht verfügbar.'],
-  };
 }
 
 // Binäres STL: Die Größe ist eindeutig, daher zuerst prüfen.
@@ -92,29 +19,26 @@ function isBinaryStl(data: Buffer): boolean {
   return 84 + 50 * triangleCount === data.length;
 }
 
-function analyzeBinaryStl(
-  data: Buffer,
-  buildVolume: BuildVolume,
-  triangleCount: number,
-): MeshReport {
-  const bounds = createBounds();
+function parseBinaryStl(data: Buffer): TriangleMesh {
+  const builder = new MeshBuilder();
+  const triangleCount = data.readUInt32LE(80);
+  const ids = [0, 0, 0];
 
   for (let i = 0; i < triangleCount; i += 1) {
     // 12 Byte Normale überspringen, danach 3 Eckpunkte mit je 3 float32.
     const vertexBase = 84 + i * 50 + 12;
     for (let v = 0; v < 3; v += 1) {
       const offset = vertexBase + v * 12;
-      const x = data.readFloatLE(offset);
-      const y = data.readFloatLE(offset + 4);
-      const z = data.readFloatLE(offset + 8);
-      if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) {
-        throw new StlFormatError('Die STL-Datei enthält eine ungültige Koordinate.');
-      }
-      expandBounds(bounds, x, y, z);
+      ids[v] = builder.addVertex(
+        data.readFloatLE(offset),
+        data.readFloatLE(offset + 4),
+        data.readFloatLE(offset + 8),
+      );
     }
+    builder.addTriangle(ids[0], ids[1], ids[2]);
   }
 
-  return buildReport(buildVolume, triangleCount, bounds);
+  return builder.build();
 }
 
 function isSeparator(byte: number): boolean {
@@ -164,46 +88,41 @@ function expectKeyword(
 ): void {
   const word = readWord(data, cursor);
   if (word === null || !matchesKeyword(data, word, keyword)) {
-    throw new StlFormatError(message);
+    throw new MeshFormatError(message);
   }
 }
 
 function readFiniteNumber(data: Buffer, cursor: Cursor): number {
   const word = readWord(data, cursor);
   if (word === null) {
-    throw new StlFormatError('Die STL-Datei enthält eine unvollständige Koordinate.');
+    throw new MeshFormatError('Die STL-Datei enthält eine unvollständige Koordinate.');
   }
   // Nur das jeweilige Wort umwandeln, nie die ganze Datei.
   const value = Number(data.toString('latin1', word.start, word.end));
   if (!Number.isFinite(value)) {
-    throw new StlFormatError('Die STL-Datei enthält eine ungültige Koordinate.');
+    throw new MeshFormatError('Die STL-Datei enthält eine ungültige Koordinate.');
   }
   return value;
 }
 
-function skipRestOfLine(data: Buffer, cursor: Cursor): void {
+// Name hinter "solid"/"endsolid" ueberspringen. Steht alles in einer Zeile,
+// endet der Name vor dem naechsten Schluesselwort.
+function skipName(data: Buffer, cursor: Cursor, next: (word: Word, after: Cursor) => boolean): void {
   const length = data.length;
-  while (
-    cursor.pos < length &&
-    data[cursor.pos] !== 10 &&
-    data[cursor.pos] !== 13
-  ) {
-    cursor.pos += 1;
-  }
-  if (cursor.pos < length) {
-    if (
-      data[cursor.pos] === 13 &&
-      cursor.pos + 1 < length &&
-      data[cursor.pos + 1] === 10
-    ) {
-      cursor.pos += 2;
-    } else {
+  for (;;) {
+    while (cursor.pos < length && isSeparator(data[cursor.pos])) {
+      if (data[cursor.pos] === 10 || data[cursor.pos] === 13) return;
       cursor.pos += 1;
     }
+    if (cursor.pos >= length) return;
+    const after: Cursor = { pos: cursor.pos };
+    const word = readWord(data, after);
+    if (word === null || next(word, after)) return;
+    cursor.pos = after.pos;
   }
 }
 
-function analyzeAsciiStl(data: Buffer, buildVolume: BuildVolume): MeshReport {
+function parseAsciiStl(data: Buffer): TriangleMesh {
   const cursor: Cursor = { pos: 0 };
   // UTF-8-BOM überspringen.
   if (
@@ -215,8 +134,8 @@ function analyzeAsciiStl(data: Buffer, buildVolume: BuildVolume): MeshReport {
     cursor.pos = 3;
   }
 
-  const bounds = createBounds();
-  let triangleCount = 0;
+  const builder = new MeshBuilder();
+  const ids = [0, 0, 0];
 
   for (;;) {
     skipSeparators(data, cursor);
@@ -230,22 +149,26 @@ function analyzeAsciiStl(data: Buffer, buildVolume: BuildVolume): MeshReport {
       'solid',
       'Ungültiges ASCII-STL: "solid" erwartet.',
     );
-    // Name bis Zeilenende überspringen.
-    skipRestOfLine(data, cursor);
+    skipName(data, cursor, (word, after) => {
+      if (matchesKeyword(data, word, 'endsolid')) return true;
+      if (!matchesKeyword(data, word, 'facet')) return false;
+      const second = readWord(data, { pos: after.pos });
+      return second !== null && matchesKeyword(data, second, 'normal');
+    });
 
     for (;;) {
       const word = readWord(data, cursor);
       if (word === null) {
-        throw new StlFormatError('Ungültiges ASCII-STL: "endsolid" fehlt.');
+        throw new MeshFormatError('Ungültiges ASCII-STL: "endsolid" fehlt.');
       }
 
       if (matchesKeyword(data, word, 'endsolid')) {
-        skipRestOfLine(data, cursor);
+        skipName(data, cursor, (name) => matchesKeyword(data, name, 'solid'));
         break;
       }
 
       if (!matchesKeyword(data, word, 'facet')) {
-        throw new StlFormatError(
+        throw new MeshFormatError(
           'Ungültiges ASCII-STL: "facet" oder "endsolid" erwartet.',
         );
       }
@@ -259,7 +182,7 @@ function analyzeAsciiStl(data: Buffer, buildVolume: BuildVolume): MeshReport {
       // Normalenwerte nur lesen, nicht prüfen.
       for (let i = 0; i < 3; i += 1) {
         if (readWord(data, cursor) === null) {
-          throw new StlFormatError(
+          throw new MeshFormatError(
             'Ungültiges ASCII-STL: Unvollständige Normale.',
           );
         }
@@ -288,7 +211,7 @@ function analyzeAsciiStl(data: Buffer, buildVolume: BuildVolume): MeshReport {
         const x = readFiniteNumber(data, cursor);
         const y = readFiniteNumber(data, cursor);
         const z = readFiniteNumber(data, cursor);
-        expandBounds(bounds, x, y, z);
+        ids[v] = builder.addVertex(x, y, z);
       }
 
       expectKeyword(
@@ -304,26 +227,13 @@ function analyzeAsciiStl(data: Buffer, buildVolume: BuildVolume): MeshReport {
         'Ungültiges ASCII-STL: "endfacet" erwartet.',
       );
 
-      triangleCount += 1;
+      builder.addTriangle(ids[0], ids[1], ids[2]);
     }
   }
 
-  if (triangleCount === 0) {
-    throw new StlFormatError('Die STL-Datei enthält keine Dreiecke.');
-  }
-
-  return buildReport(buildVolume, triangleCount, bounds);
+  return builder.build();
 }
 
-export function analyzeStl(data: Buffer, buildVolume: BuildVolume): MeshReport {
-  if (data.length === 0) {
-    throw new StlFormatError('Die STL-Datei ist leer.');
-  }
-
-  if (isBinaryStl(data)) {
-    const triangleCount = data.readUInt32LE(80);
-    return analyzeBinaryStl(data, buildVolume, triangleCount);
-  }
-
-  return analyzeAsciiStl(data, buildVolume);
+export function parseStl(data: Buffer): TriangleMesh {
+  return isBinaryStl(data) ? parseBinaryStl(data) : parseAsciiStl(data);
 }

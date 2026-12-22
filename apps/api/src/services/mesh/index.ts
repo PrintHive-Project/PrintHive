@@ -1,4 +1,4 @@
-export { StlFormatError } from './errors';
-export { analyzeStl } from './stl';
-export { analyzeStlInWorker } from './runner';
-export type { BuildVolume, MeshReport } from './types';
+export { MeshFormatError } from './errors';
+export { analyzeMesh } from './analyze';
+export { analyzeMeshInWorker } from './runner';
+export type { BuildVolume, MeshFormat, MeshReport } from './types';
