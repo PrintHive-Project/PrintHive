@@ -128,7 +128,11 @@ export const orders = pgTable(
     check('orders_quantity_check', sql`${table.quantity} >= 1`),
     index('orders_user_id_created_at_idx').on(table.userId, table.createdAt),
     // Betreiber-Liste: nach Status filtern, aelteste zuerst
-    index('orders_status_created_at_idx').on(table.status, table.createdAt),
+    index('orders_status_created_at_id_idx').on(table.status, table.createdAt, table.id),
+    // Ohne Statusfilter: nur die offenen, sonst läse jede Seite erst das ganze Archiv
+    index('orders_open_created_at_id_idx')
+      .on(table.createdAt, table.id)
+      .where(sql`${table.status} <> 'DRAFT' AND ${table.status} <> 'ARCHIVED'`),
   ]
 );
 

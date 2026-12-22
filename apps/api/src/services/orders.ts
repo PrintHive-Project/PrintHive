@@ -223,22 +223,27 @@ export async function listOperatorOrders(
     : and(ne(orders.status, 'DRAFT'), ne(orders.status, 'ARCHIVED'));
 
   const [{ total }] = await db.select({ total: count() }).from(orders).where(filter);
-  const rows = await db
-    .select({
-      order: orders,
-      mesh: meshResults,
-      customer: { id: users.id, name: users.name, email: users.email },
-    })
+  // Erst die Seite über den Index holen, dann verknüpfen
+  const pageRows = db
+    .select()
     .from(orders)
-    .innerJoin(users, eq(users.id, orders.userId))
-    .leftJoin(meshResults, eq(meshResults.orderId, orders.id))
     .where(filter)
     .orderBy(asc(orders.createdAt), asc(orders.id))
     .limit(OPERATOR_PAGE_SIZE)
-    .offset((page - 1) * OPERATOR_PAGE_SIZE);
+    .offset((page - 1) * OPERATOR_PAGE_SIZE)
+    .as('page');
+  const rows = await db
+    .select()
+    .from(pageRows)
+    .innerJoin(users, eq(users.id, pageRows.userId))
+    .leftJoin(meshResults, eq(meshResults.orderId, pageRows.id))
+    .orderBy(asc(pageRows.createdAt), asc(pageRows.id));
 
   return {
-    items: rows.map((row) => ({ ...toDto(row.order, row.mesh, false), customer: row.customer })),
+    items: rows.map((row) => ({
+      ...toDto(row.page, row.mesh_results, false),
+      customer: { id: row.users.id, name: row.users.name, email: row.users.email },
+    })),
     page,
     pageSize: OPERATOR_PAGE_SIZE,
     total,
