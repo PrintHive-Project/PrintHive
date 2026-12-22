@@ -1,15 +1,18 @@
-import { Router, Request, Response } from 'express';
-import { ApiResponse } from '@printhive/shared-types';
+import { Router } from 'express';
+import { pool } from '../db/client';
+import { HttpError, asyncHandler, sendData } from '../http';
 
 export const healthRouter = Router();
 
-healthRouter.get('/health', (_req: Request, res: Response) => {
-  const response: ApiResponse<{ status: string; timestamp: string }> = {
-    success: true,
-    data: {
-      status: 'healthy',
-      timestamp: new Date().toISOString(),
-    },
-  };
-  res.json(response);
-});
+healthRouter.get(
+  '/health',
+  asyncHandler(async (_req, res) => {
+    try {
+      await pool.query('select 1');
+    } catch (error) {
+      console.error('Health-Check: Datenbank nicht erreichbar:', error);
+      throw new HttpError(503, 'DATABASE_UNAVAILABLE', 'Die Datenbank ist nicht erreichbar.');
+    }
+    sendData(res, { status: 'healthy', timestamp: new Date().toISOString() });
+  })
+);

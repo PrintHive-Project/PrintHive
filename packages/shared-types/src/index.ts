@@ -41,21 +41,22 @@ export type CheckStatus = 'PENDING' | 'PASSED' | 'FAILED';
 
 export interface MeshAnalysisResult {
   checkStatus: CheckStatus;  // Ergebnis der Mesh-Pruefung
-  isWatertight: boolean;     // Ist das Modell geschlossen / mannigfaltig?
-  fitsBuildVolume: boolean;  // Passt das Modell in den Bauraum?
-  vertexCount: number;       // Anzahl Eckpunkte
-  triangleCount: number;     // Anzahl Dreiecke
-  volumeCm3: number;         // Berechnetes Volumen in Kubikzentimetern
-  boundingBox: BoundingBox;  // Abmessungen in Millimetern
-  warnings: string[];        // Warnungen (z. B. Wandstaerke zu gering)
+  // Die folgenden Werte sind null, solange nicht geprueft
+  isWatertight: boolean | null;     // Ist das Modell geschlossen / mannigfaltig?
+  fitsBuildVolume: boolean | null;  // Passt das Modell in den Bauraum?
+  vertexCount: number | null;       // Anzahl Eckpunkte
+  triangleCount: number | null;     // Anzahl Dreiecke
+  volumeCm3: number | null;         // Berechnetes Volumen in Kubikzentimetern
+  boundingBox: BoundingBox | null;  // Abmessungen in Millimetern
+  warnings: string[];               // Warnungen (z. B. Wandstaerke zu gering)
 }
 
-// Entscheidung offen, siehe Issue #35
+// Materialliste laut Entscheidung E15
 export type Material = 'PLA' | 'PETG';
 
 export interface PrintSettings {
   material: Material;
-  color: string;
+  color?: string;
   quantity: number;
   note?: string;
 }
@@ -65,7 +66,6 @@ export interface OrderDto {
   userId: string;
   fileName: string;
   fileSizeBytes: number;
-  fileKey: string;
   status: OrderStatus;
   analysis?: MeshAnalysisResult;
   settings?: PrintSettings;

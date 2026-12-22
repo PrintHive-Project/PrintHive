@@ -8,7 +8,11 @@ import {
   boolean,
   real,
   jsonb,
+  index,
+  check,
 } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
+import type { BoundingBox } from '@printhive/shared-types';
 
 // Benutzerrollen wie in shared-types UserRole
 export const userRoleEnum = pgEnum('user_role', ['customer', 'operator', 'admin']);
@@ -23,15 +27,14 @@ export const orderStatusEnum = pgEnum('order_status', [
   'ARCHIVED',
 ]);
 
-// Entscheidung offen, siehe Issue #35
+// Materialliste laut Entscheidung E15
 export const materialEnum = pgEnum('material', ['PLA', 'PETG']);
 
 // Ergebnis der Mesh-Pruefung wie in shared-types CheckStatus
 export const checkStatusEnum = pgEnum('check_status', ['PENDING', 'PASSED', 'FAILED']);
 
-// Benutzer-Tabelle im Format von Better-Auth (E07): Better-Auth nutzt sie als
-// "user"-Modell (modelName: 'users', Zusatzfeld role). Passwoerter, Sitzungen und
-// Codes liegen in den Better-Auth-Tabellen account, session und verification (PR #37).
+// Benutzer-Tabelle im Format von Better-Auth (E07), dort das "user"-Modell.
+// Passwoerter, Sitzungen und Codes liegen in accounts, sessions und verifications.
 export const users = pgTable('users', {
   id: text('id').primaryKey(),
   name: text('name').notNull(),
@@ -39,27 +42,108 @@ export const users = pgTable('users', {
   emailVerified: boolean('email_verified').notNull().default(false),
   image: text('image'),
   role: userRoleEnum('role').notNull().default('customer'),
+  // Sperre wie im Better-Auth-Admin-Plugin (/F90/)
+  banned: boolean('banned').notNull().default(false),
+  banReason: text('ban_reason'),
+  banExpires: timestamp('ban_expires', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 });
 
-export const orders = pgTable('orders', {
-  id: uuid('id').defaultRandom().primaryKey(),
-  userId: text('user_id')
-    .notNull()
-    .references(() => users.id),
-  fileName: text('file_name').notNull(),
-  fileSizeBytes: integer('file_size_bytes').notNull(),
-  fileKey: text('file_key').notNull(),
-  material: materialEnum('material').notNull(),
-  color: text('color').notNull(),
-  quantity: integer('quantity').notNull(),
-  note: text('note'),
-  status: orderStatusEnum('status').notNull().default('DRAFT'),
-  rejectReason: text('reject_reason'),
-  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
-  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
-});
+export const sessions = pgTable(
+  'sessions',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    token: text('token').notNull().unique(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    ipAddress: text('ip_address'),
+    userAgent: text('user_agent'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index('sessions_user_id_idx').on(table.userId)]
+);
+
+// Anmeldewege je Benutzer, hier liegt der Passwort-Hash
+export const accounts = pgTable(
+  'accounts',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    accountId: text('account_id').notNull(),
+    providerId: text('provider_id').notNull(),
+    accessToken: text('access_token'),
+    refreshToken: text('refresh_token'),
+    idToken: text('id_token'),
+    accessTokenExpiresAt: timestamp('access_token_expires_at', { withTimezone: true }),
+    refreshTokenExpiresAt: timestamp('refresh_token_expires_at', { withTimezone: true }),
+    scope: text('scope'),
+    password: text('password'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index('accounts_user_id_idx').on(table.userId)]
+);
+
+export const verifications = pgTable(
+  'verifications',
+  {
+    id: text('id').primaryKey(),
+    identifier: text('identifier').notNull(),
+    value: text('value').notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index('verifications_identifier_idx').on(table.identifier)]
+);
+
+export const orders = pgTable(
+  'orders',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id),
+    fileName: text('file_name').notNull(),
+    fileSizeBytes: integer('file_size_bytes').notNull(),
+    fileKey: text('file_key').notNull(),
+    // Material und Farbe fehlen, solange der Auftrag ein Entwurf ist
+    material: materialEnum('material'),
+    color: text('color'),
+    quantity: integer('quantity').notNull().default(1),
+    note: text('note'),
+    status: orderStatusEnum('status').notNull().default('DRAFT'),
+    rejectReason: text('reject_reason'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    check('orders_material_check', sql`${table.status} = 'DRAFT' OR ${table.material} IS NOT NULL`),
+    check('orders_quantity_check', sql`${table.quantity} >= 1`),
+    index('orders_user_id_created_at_idx').on(table.userId, table.createdAt),
+  ]
+);
+
+export const orderStatusHistory = pgTable(
+  'order_status_history',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    orderId: uuid('order_id')
+      .notNull()
+      .references(() => orders.id, { onDelete: 'cascade' }),
+    status: orderStatusEnum('status').notNull(),
+    changedBy: text('changed_by').references(() => users.id, { onDelete: 'set null' }),
+    note: text('note'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index('order_status_history_order_id_idx').on(table.orderId)]
+);
 
 // Werte sind leer, solange check_status PENDING ist
 export const meshResults = pgTable('mesh_results', {
@@ -72,7 +156,7 @@ export const meshResults = pgTable('mesh_results', {
   triangleCount: integer('triangle_count'),
   vertexCount: integer('vertex_count'),
   volumeCm3: real('volume_cm3'),
-  bbox: jsonb('bbox'),
-  warnings: jsonb('warnings').notNull().default([]),
+  bbox: jsonb('bbox').$type<BoundingBox>(),
+  warnings: jsonb('warnings').$type<string[]>().notNull().default([]),
   checkedAt: timestamp('checked_at', { withTimezone: true }),
 });
