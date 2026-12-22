@@ -8,7 +8,7 @@
 ## 1. Schnellstart fuer Entwickler
 
 ### Voraussetzungen
-- **Node.js**: Version 20 LTS
+- **Node.js**: Version 24 LTS (siehe `.nvmrc`)
 - **npm**: Version 10+
 - **Docker & Docker Compose**: Fuer lokale Datenbank (PostgreSQL) und S3-Speicher (MinIO)
 
@@ -34,6 +34,40 @@ npm run dev
 # Backend API (Express):
 npm run dev:api
 ```
+
+---
+
+## Backend lokal starten
+
+Die API liest die `.env` im Repo-Root. `DATABASE_URL` und `BETTER_AUTH_SECRET` sind immer Pflicht, sonst startet weder die API noch die Migration.
+
+| Variable | Pflicht | Standard | Bedeutung |
+| :--- | :--- | :--- | :--- |
+| `DATABASE_URL` | ja | - | z. B. `postgres://BENUTZER:PASSWORT@localhost:5432/printhive_db` |
+| `BETTER_AUTH_SECRET` | ja | - | zufällige Zeichenfolge, mindestens 32 Zeichen: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` |
+| `PORT` | nein | `5000` | Port der API |
+| `API_URL` | in production | `http://localhost:<PORT>` | öffentliche Adresse der API (ohne Pfad) |
+| `WEB_ORIGIN` | in production | `http://localhost:3000` | erlaubte Frontend-Adressen, kommagetrennt |
+| `TRUST_PROXY` | nein | `0` | Anzahl der Proxys davor (hinter Nginx: `1`, sonst teilen sich alle ein Rate-Limit) |
+| `UPLOAD_DIR` | nein | `storage/` im Repo | Ablage der hochgeladenen Dateien |
+| `MAX_UPLOAD_MB` | nein | `100` | größte erlaubte Datei |
+| `BUILD_VOLUME_MM` | nein | `220x220x250` | Bauraum des Druckers |
+
+```bash
+npm install
+npm run docker:up                          # PostgreSQL starten
+npm run build -w packages/shared-types
+npm run db:migrate -w apps/api             # Tabellen anlegen bzw. aktualisieren
+npm run dev:api
+```
+
+**Tests:** Sie brauchen eine eigene Datenbank, deren Name auf `_test` endet, weil sie alle Tabellen leeren. `TEST_DATABASE_URL` in der Shell setzen, dann `npm run test -w apps/api`.
+
+**Hinweise fürs Frontend:**
+- Login und Registrierung liegen unter `/api/v1/auth/...` (`sign-up/email`, `sign-in/email`, `sign-out`, `get-session`) und antworten im Better-Auth-Format (bei Fehlern `{ code, message }`), nicht als `ApiResponse`. Ausnahme sind Fehler, die schon vorher entstehen (z. B. Rate-Limit, fremde Herkunft).
+- Alle anderen Routen antworten als `ApiResponse<T>`.
+- `fetch` immer mit `credentials: 'include'`, sonst fehlt das Session-Cookie.
+- Clients ohne Browser (curl, Skripte) müssen bei schreibenden Anfragen den Header `Origin` mit einer erlaubten Adresse mitsenden.
 
 ---
 
