@@ -52,6 +52,13 @@ Die API liest die `.env` im Repo-Root. `DATABASE_URL` und `BETTER_AUTH_SECRET` s
 | `UPLOAD_DIR` | nein | `storage/` im Repo | Ablage der hochgeladenen Dateien |
 | `MAX_UPLOAD_MB` | nein | `100` | größte erlaubte Datei |
 | `BUILD_VOLUME_MM` | nein | `220x220x250` | Bauraum des Druckers |
+| `STORAGE_DRIVER` | nein | `filesystem` | Speicher für Uploads: `filesystem` oder `s3` |
+| `S3_ENDPOINT` | bei `s3` | - | Adresse des S3-Speichers, z. B. `http://localhost:9000` |
+| `S3_ACCESS_KEY` | bei `s3` | - | Zugangsschlüssel |
+| `S3_SECRET_KEY` | bei `s3` | - | geheimer Schlüssel |
+| `S3_REGION` | nein | `eu-central-1` | Region |
+| `S3_BUCKET_MODELS` | nein | `printhive-raw-models` | Bucket für Modelle, wird beim Start angelegt |
+| `S3_PUBLIC_ENDPOINT` | nein | wie `S3_ENDPOINT` | Adresse, die der Browser in Download-Links sieht |
 
 ```bash
 npm install
@@ -60,6 +67,8 @@ npm run build -w packages/shared-types
 npm run db:migrate -w apps/api             # Tabellen anlegen bzw. aktualisieren
 npm run dev:api
 ```
+
+**S3-Speicher:** Für `STORAGE_DRIVER=s3` startet `npm run docker:up` auch den S3-Server. Die S3-Tests laufen nur, wenn `TEST_S3_ENDPOINT` gesetzt ist (dazu `TEST_S3_ACCESS_KEY` und `TEST_S3_SECRET_KEY`), in der CI immer.
 
 **Tests:** Sie brauchen eine eigene Datenbank, deren Name auf `_test` endet, weil sie alle Tabellen leeren. `TEST_DATABASE_URL` in der Shell setzen, dann `npm run test -w apps/api`.
 
