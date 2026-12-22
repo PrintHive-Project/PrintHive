@@ -26,7 +26,7 @@ others() {
 
 # Nennt den ersten Container aus dem Ausgangsstand, der unhealthy wurde, neu startete oder stoppte
 others_changed() {
-  awk 'NR==FNR { s[$1]=$2; h[$1]=$3; r[$1]=$4; t[$1]=$5; next }
+  awk 'FILENAME==ARGV[1] { s[$1]=$2; h[$1]=$3; r[$1]=$4; t[$1]=$5; next }
        { seen[$1]=1 }
        !($1 in s) { if ($3=="unhealthy") { print $1 " ist unhealthy"; exit } next }
        $3=="unhealthy" && h[$1]!="unhealthy" { print $1 " wurde unhealthy"; exit }
@@ -47,7 +47,7 @@ hour=$((10#$(date +%H)))
 over 4 "$(load1)" || die "Load ist $(load1), erwartet unter 4"
 exec 9>"$DIR/.lock"
 flock -n 9 || die "es läuft schon ein Lasttest"
-[[ -z $(own_ids) ]] || die "Reste eines alten Laufs, erst: docker compose -p $PROJECT down -v --remove-orphans"
+[[ -z $(own_ids) ]] || die "Reste eines alten Laufs, erst: (cd /tmp && docker compose -p $PROJECT down -v --remove-orphans)"
 
 mkdir -p "$OUT"
 DB_PASSWORD=$(head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n')

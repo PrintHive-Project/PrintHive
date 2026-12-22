@@ -557,7 +557,7 @@ for (const name of scenarios) {
   } catch (error) {
     result = { passed: false, notes: { abbruch: error.message } };
   }
-  // Keine 5xx außer 503 BUSY/STORAGE_FULL; jeder andere unerwartete Fehler zählt nur beim Gesamtlauf mit
+  // Bestanden nur ohne unerwartete Antworten; 5xx außer 503 BUSY/STORAGE_FULL sind immer unerwartet
   const unexpected = [...current.routes.values()].reduce((sum, entry) => sum + entry.errors, 0);
   if (current.serverErrors > 0 || unexpected > 0 || abort.signal.aborted) result.passed = false;
   report(name, current, result, (performance.now() - started) / 1000);
