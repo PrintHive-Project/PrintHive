@@ -10,6 +10,8 @@ import { healthRouter } from './routes/health';
 import { meRouter } from './routes/me';
 import { createFilesRouter } from './routes/files';
 import { createOrdersRouter } from './routes/orders';
+import { operatorRouter } from './routes/operator';
+import { adminRouter } from './routes/admin';
 import { createStorage, type FileStorage } from './services/storage';
 
 export interface AppOptions {
@@ -120,6 +122,8 @@ export function createApp(options: AppOptions = {}): Express {
     })
   );
 
+  app.use('/api/v1', operatorRouter);
+  app.use('/api/v1', adminRouter);
   app.use('/api/v1', createFilesRouter(storage));
 
   app.use(notFoundHandler);

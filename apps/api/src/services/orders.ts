@@ -1,15 +1,23 @@
 import { randomUUID } from 'node:crypto';
-import { and, desc, eq } from 'drizzle-orm';
-import type { OrderDto } from '@printhive/shared-types';
+import { and, asc, count, desc, eq, ne } from 'drizzle-orm';
+import type {
+  OperatorOrderDto,
+  OrderDetailDto,
+  OrderDto,
+  OrderStatus,
+  Page,
+} from '@printhive/shared-types';
+import type { AuthUser } from '../auth/middleware';
 import { config } from '../config';
 import { db } from '../db/client';
-import { meshResults, orderStatusHistory, orders } from '../db/schema';
+import { meshResults, orderStatusHistory, orders, users } from '../db/schema';
 import { HttpError } from '../http';
 import { MeshFormatError, analyzeMeshInWorker, type MeshFormat, type MeshReport } from './mesh';
 import type { FileStorage } from './storage';
 
 const LIST_LIMIT = 100;
-export const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const OPERATOR_PAGE_SIZE = 50;
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 type OrderRow = typeof orders.$inferSelect;
 type MeshRow = typeof meshResults.$inferSelect;
@@ -22,8 +30,8 @@ export interface Upload {
 }
 
 // Der interne Speicherschluessel (fileKey) geht nie an den Client
-// Defekte Kanten nur in Detail und Upload-Antwort, sonst wird die Liste riesig
-function toDto(order: OrderRow, mesh: MeshRow | null, withDefects = true): OrderDto {
+// Defekte Kanten nicht in Listen, sonst werden sie riesig
+export function toDto(order: OrderRow, mesh: MeshRow | null, withDefects = true): OrderDto {
   return {
     id: order.id,
     userId: order.userId,
@@ -144,17 +152,85 @@ export async function listOrders(userId: string): Promise<OrderDto[]> {
   return rows.map((row) => toDto(row.orders, row.mesh_results, false));
 }
 
-// Fremde Auftraege sehen aus wie unbekannte
-export async function getOrder(userId: string, id: string): Promise<OrderDto> {
+export function orderNotFound(): HttpError {
+  return new HttpError(404, 'ORDER_NOT_FOUND', 'Der angeforderte Druckauftrag existiert nicht.');
+}
+
+export function isStaff(user: AuthUser): boolean {
+  return user.role === 'operator' || user.role === 'admin';
+}
+
+// Kunden sehen nur eigene Auftraege, Betreiber zusaetzlich alle ausser fremde Entwuerfe
+export function canSee(user: AuthUser, order: OrderRow): boolean {
+  return order.userId === user.id || (isStaff(user) && order.status !== 'DRAFT');
+}
+
+export async function findOrder(id: string): Promise<{ order: OrderRow; mesh: MeshRow | null }> {
   const [row] = UUID_PATTERN.test(id)
     ? await db
         .select()
         .from(orders)
         .leftJoin(meshResults, eq(meshResults.orderId, orders.id))
-        .where(and(eq(orders.id, id), eq(orders.userId, userId)))
+        .where(eq(orders.id, id))
     : [];
-  if (!row) {
-    throw new HttpError(404, 'ORDER_NOT_FOUND', 'Der angeforderte Druckauftrag existiert nicht.');
-  }
-  return toDto(row.orders, row.mesh_results);
+  if (!row) throw orderNotFound();
+  return { order: row.orders, mesh: row.mesh_results };
+}
+
+// Fremde Auftraege sehen aus wie unbekannte
+export async function getOrder(viewer: AuthUser, id: string): Promise<OrderDetailDto> {
+  const { order, mesh } = await findOrder(id);
+  if (!canSee(viewer, order)) throw orderNotFound();
+
+  // Ohne changedBy: der Name des Bearbeiters geht niemanden etwas an
+  const history = await db
+    .select({
+      status: orderStatusHistory.status,
+      note: orderStatusHistory.note,
+      createdAt: orderStatusHistory.createdAt,
+    })
+    .from(orderStatusHistory)
+    .where(eq(orderStatusHistory.orderId, order.id))
+    .orderBy(asc(orderStatusHistory.createdAt), asc(orderStatusHistory.id));
+
+  return {
+    ...toDto(order, mesh),
+    history: history.map((entry) => ({
+      status: entry.status,
+      note: entry.note ?? undefined,
+      createdAt: entry.createdAt.toISOString(),
+    })),
+  };
+}
+
+// Betreiber-Liste: nie Entwuerfe, ohne Filter auch nichts Archiviertes, aelteste zuerst
+export async function listOperatorOrders(
+  status: Exclude<OrderStatus, 'DRAFT'> | undefined,
+  page: number
+): Promise<Page<OperatorOrderDto>> {
+  const filter = status
+    ? eq(orders.status, status)
+    : and(ne(orders.status, 'DRAFT'), ne(orders.status, 'ARCHIVED'));
+
+  const [{ total }] = await db.select({ total: count() }).from(orders).where(filter);
+  const rows = await db
+    .select({
+      order: orders,
+      mesh: meshResults,
+      customer: { id: users.id, name: users.name, email: users.email },
+    })
+    .from(orders)
+    .innerJoin(users, eq(users.id, orders.userId))
+    .leftJoin(meshResults, eq(meshResults.orderId, orders.id))
+    .where(filter)
+    .orderBy(asc(orders.createdAt), asc(orders.id))
+    .limit(OPERATOR_PAGE_SIZE)
+    .offset((page - 1) * OPERATOR_PAGE_SIZE);
+
+  return {
+    items: rows.map((row) => ({ ...toDto(row.order, row.mesh, false), customer: row.customer })),
+    page,
+    pageSize: OPERATOR_PAGE_SIZE,
+    total,
+  };
 }

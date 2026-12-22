@@ -6,7 +6,8 @@ export class HttpError extends Error {
   constructor(
     readonly status: number,
     readonly code: string,
-    message: string
+    message: string,
+    readonly details?: unknown
   ) {
     super(message);
     this.name = 'HttpError';
@@ -27,8 +28,8 @@ export function sendData<T>(res: Response, data: T, status = 200): void {
   res.status(status).json(body);
 }
 
-export function errorBody(code: string, message: string): ApiResponse<never> {
-  return { success: false, error: { code, message } };
+export function errorBody(code: string, message: string, details?: unknown): ApiResponse<never> {
+  return { success: false, error: { code, message, details } };
 }
 
 // Antwortet sofort, schliesst aber erst, wenn der Rest der Anfrage gelesen ist. Sonst
@@ -39,13 +40,14 @@ export function sendError(
   res: Response,
   status: number,
   code: string,
-  message: string
+  message: string,
+  details?: unknown
 ): void {
   if (req.complete) {
-    res.status(status).json(errorBody(code, message));
+    res.status(status).json(errorBody(code, message, details));
     return;
   }
-  const body = JSON.stringify(errorBody(code, message));
+  const body = JSON.stringify(errorBody(code, message, details));
   res.status(status).set({
     'Content-Type': 'application/json; charset=utf-8',
     'Content-Length': String(Buffer.byteLength(body)),
@@ -85,7 +87,7 @@ export const errorHandler: ErrorRequestHandler = (error: unknown, req, res, next
   }
   const known = error instanceof HttpError ? error : bodyParserError(error);
   if (known) {
-    sendError(req, res, known.status, known.code, known.message);
+    sendError(req, res, known.status, known.code, known.message, known.details);
     return;
   }
   console.error('Unerwarteter Fehler:', error);
