@@ -1,0 +1,109 @@
+# Wegwerf-Umgebung für den Lasttest. Start nur über run.sh (erzeugt die Zugangsdaten je Lauf).
+# Zusammen höchstens 4 Kerne und 4 GB (db 768 MB, api 2560 MB, load 512 MB).
+name: printhive-loadtest
+
+x-limits: &limits
+  cap_drop: [ALL]
+  security_opt: ['no-new-privileges:true']
+  read_only: true
+  restart: 'no'
+  cpu_shares: 256
+  oom_score_adj: 500
+  networks: [intern]
+  logging:
+    driver: json-file
+    options:
+      max-size: 5m
+      max-file: '2'
+
+x-db-url: &db-url postgres://printhive:${DB_PASSWORD:?nur ueber run.sh}@db:5432/printhive
+
+services:
+  db:
+    <<: *limits
+    image: postgres:16.16-alpine3.25@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93
+    # Direkt als postgres (uid 70): damit braucht der Container keine einzige Capability
+    user: '70:70'
+    environment:
+      POSTGRES_USER: printhive
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?nur ueber run.sh}
+      POSTGRES_DB: printhive
+    tmpfs:
+      - /var/lib/postgresql/data:size=512m,uid=70,gid=70,mode=0700
+      - /var/run/postgresql:size=8m,uid=70,gid=70
+      - /tmp:size=64m
+    cpus: 1
+    mem_limit: 768m
+    memswap_limit: 768m
+    pids_limit: 200
+    healthcheck:
+      # Über TCP, damit der Start während initdb noch nicht als bereit zählt
+      test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'printhive', '-d', 'printhive']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  api:
+    <<: *limits
+    build:
+      context: ../..
+      dockerfile: apps/api/Dockerfile
+    image: printhive-loadtest-api:latest
+    environment:
+      DATABASE_URL: *db-url
+      BETTER_AUTH_SECRET: ${AUTH_SECRET:?nur ueber run.sh}
+      PORT: '5000'
+      API_URL: http://api:5000
+      WEB_ORIGIN: http://api:5000
+      # Damit jeder simulierte Benutzer über X-Forwarded-For eine eigene Adresse hat
+      TRUST_PROXY: '1'
+    volumes:
+      - uploads:/uploads
+    tmpfs:
+      - /tmp:size=32m
+    cpus: 2
+    mem_limit: 2560m
+    memswap_limit: 2560m
+    pids_limit: 200
+    depends_on:
+      db:
+        condition: service_healthy
+
+  load:
+    <<: *limits
+    image: printhive-loadtest-api:latest
+    pull_policy: never
+    profiles: [load]
+    entrypoint: ['node', '/load/load.mjs']
+    healthcheck:
+      disable: true
+    environment:
+      BASE_URL: http://api:5000
+      ORIGIN: http://api:5000
+      DATABASE_URL: *db-url
+      PG_FROM: /app/apps/api/package.json
+      UPLOAD_DIR: /uploads
+    volumes:
+      - ./load.mjs:/load/load.mjs:ro
+      - uploads:/uploads
+    tmpfs:
+      - /tmp:size=32m
+    cpus: 1
+    mem_limit: 512m
+    memswap_limit: 512m
+    pids_limit: 100
+
+networks:
+  # Kein Weg nach außen, keine veröffentlichten Ports, kein anderes Netz
+  intern:
+    internal: true
+
+volumes:
+  # Im RAM, zählt zum Speicher dessen, der schreibt (api). Höchststand im Test sind
+  # 15 x 50 MB = 750 MB, load.mjs räumt zwischen den Stufen auf.
+  uploads:
+    driver: local
+    driver_opts:
+      type: tmpfs
+      device: tmpfs
+      o: size=1g,uid=1000,gid=1000,mode=0700

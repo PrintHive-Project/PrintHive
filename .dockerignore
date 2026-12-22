@@ -1,0 +1,15 @@
+# Keine Geheimnisse, keine lokalen Stände im Build-Kontext
+.git
+**/node_modules
+**/dist
+**/.next
+**/.env
+**/.env.*
+**/*.pem
+**/*.key
+**/*.log
+storage
+uploads
+infra
+docs
+Frontend
