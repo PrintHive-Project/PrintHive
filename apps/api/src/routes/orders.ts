@@ -6,7 +6,7 @@ import multer from 'multer';
 import type { OrderDto } from '@printhive/shared-types';
 import { requireAuth, type AuthUser } from '../auth/middleware';
 import { config } from '../config';
-import { HttpError, asyncHandler, errorBody, sendData } from '../http';
+import { HttpError, asyncHandler, sendData, sendError } from '../http';
 import { createOrder, getOrder, listOrders } from '../services/orders';
 import type { FileStorage } from '../services/storage';
 
@@ -94,10 +94,8 @@ export function createOrdersRouter(options: OrdersOptions): Router {
     keyGenerator: (req) => currentUser(req).id,
     standardHeaders: 'draft-8',
     legacyHeaders: false,
-    handler: (_req, res) => {
-      res
-        .status(429)
-        .json(errorBody('RATE_LIMITED', 'Zu viele Uploads. Bitte warte eine Stunde.'));
+    handler: (req, res) => {
+      sendError(req, res, 429, 'RATE_LIMITED', 'Zu viele Uploads. Bitte warte eine Stunde.');
     },
   });
 

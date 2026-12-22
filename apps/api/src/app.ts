@@ -5,7 +5,7 @@ import { rateLimit } from 'express-rate-limit';
 import { toNodeHandler } from 'better-auth/node';
 import { auth } from './auth/auth';
 import { config } from './config';
-import { HttpError, errorBody, errorHandler, notFoundHandler } from './http';
+import { HttpError, errorHandler, notFoundHandler, sendError } from './http';
 import { healthRouter } from './routes/health';
 import { meRouter } from './routes/me';
 import { createFilesRouter } from './routes/files';
@@ -82,10 +82,8 @@ function authLimiter(limit: number, skipSuccessfulRequests: boolean): RequestHan
     skipSuccessfulRequests,
     standardHeaders: 'draft-8',
     legacyHeaders: false,
-    handler: (_req, res) => {
-      res
-        .status(429)
-        .json(errorBody('RATE_LIMITED', 'Zu viele Versuche. Bitte warte 15 Minuten.'));
+    handler: (req, res) => {
+      sendError(req, res, 429, 'RATE_LIMITED', 'Zu viele Versuche. Bitte warte 15 Minuten.');
     },
   });
 }

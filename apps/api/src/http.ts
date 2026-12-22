@@ -1,3 +1,4 @@
+import { finished } from 'node:stream';
 import type { ErrorRequestHandler, NextFunction, Request, RequestHandler, Response } from 'express';
 import type { ApiResponse } from '@printhive/shared-types';
 
@@ -30,6 +31,31 @@ export function errorBody(code: string, message: string): ApiResponse<never> {
   return { success: false, error: { code, message } };
 }
 
+// Antwortet sofort, schliesst aber erst, wenn der Rest der Anfrage gelesen ist. Sonst
+// setzt Node bei "Connection: close" (z. B. hinter Nginx) die Verbindung zurueck und
+// die Meldung kommt nie an. Die Dauer begrenzt server.requestTimeout.
+export function sendError(
+  req: Request,
+  res: Response,
+  status: number,
+  code: string,
+  message: string
+): void {
+  if (req.complete) {
+    res.status(status).json(errorBody(code, message));
+    return;
+  }
+  const body = JSON.stringify(errorBody(code, message));
+  res.status(status).set({
+    'Content-Type': 'application/json; charset=utf-8',
+    'Content-Length': String(Buffer.byteLength(body)),
+  });
+  res.write(body);
+  finished(req, () => res.end());
+  req.unpipe();
+  req.resume();
+}
+
 export const notFoundHandler: RequestHandler = (_req, _res, next) => {
   next(new HttpError(404, 'NOT_FOUND', 'Diese Adresse gibt es nicht.'));
 };
@@ -52,16 +78,16 @@ function bodyParserError(error: unknown): HttpError | undefined {
   return new HttpError(status, 'BAD_REQUEST', 'Die Anfrage ist ungültig.');
 }
 
-export const errorHandler: ErrorRequestHandler = (error: unknown, _req, res, next) => {
+export const errorHandler: ErrorRequestHandler = (error: unknown, req, res, next) => {
   if (res.headersSent) {
     next(error);
     return;
   }
   const known = error instanceof HttpError ? error : bodyParserError(error);
   if (known) {
-    res.status(known.status).json(errorBody(known.code, known.message));
+    sendError(req, res, known.status, known.code, known.message);
     return;
   }
   console.error('Unerwarteter Fehler:', error);
-  res.status(500).json(errorBody('INTERNAL_ERROR', 'Es ist ein interner Fehler aufgetreten.'));
+  sendError(req, res, 500, 'INTERNAL_ERROR', 'Es ist ein interner Fehler aufgetreten.');
 };

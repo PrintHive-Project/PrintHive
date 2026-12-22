@@ -138,6 +138,52 @@ describe('Upload', () => {
     await expectNothingStored();
   });
 
+  // "Connection: close" wie hinter Nginx: ohne Weiterlesen kommt nur ECONNRESET an
+  it('liefert frühe Fehler auch, während der Client noch sendet', async () => {
+    const small = createApp({ maxUploadBytes: 1024 * 1024 });
+    const { cookie } = await signUp(small);
+    const server = small.listen(0);
+    const { port } = server.address() as AddressInfo;
+    const body = Buffer.concat([
+      Buffer.from('--abc\r\nContent-Disposition: form-data; name="file"; filename="a.stl"\r\n\r\n'),
+      Buffer.alloc(8 * 1024 * 1024, 'a'),
+      Buffer.from('\r\n--abc--\r\n'),
+    ]);
+    const send = (headers: Record<string, string | number>) =>
+      new Promise<string>((resolve, reject) => {
+        const req = httpRequest({
+          port,
+          agent: false,
+          method: 'POST',
+          path: '/api/v1/orders/upload',
+          headers: {
+            origin: ORIGIN,
+            'content-type': 'multipart/form-data; boundary=abc',
+            ...headers,
+          },
+        });
+        req.on('response', (res) => {
+          let text = '';
+          res.on('data', (chunk: Buffer) => (text += chunk.toString()));
+          res.on('end', () => resolve(`${res.statusCode} ${JSON.parse(text).error.code}`));
+        });
+        req.on('error', reject);
+        req.end(body);
+      });
+    try {
+      // Mit Laengenangabe (vorab) und ohne (erst multer merkt es)
+      for (let i = 0; i < 5; i += 1) {
+        expect(await send({ cookie, 'content-length': body.length })).toBe('413 FILE_TOO_LARGE');
+        expect(await send({ cookie })).toBe('413 FILE_TOO_LARGE');
+        expect(await send({ 'content-length': body.length })).toBe('401 UNAUTHENTICATED');
+      }
+    } finally {
+      server.closeAllConnections();
+      server.close();
+    }
+    await expectNothingStored();
+  });
+
   it('lehnt andere Endungen mit 415 ab, .STL ist erlaubt', async () => {
     const cube = await readFile(cubePath);
     const { cookie } = await signUp(app);
