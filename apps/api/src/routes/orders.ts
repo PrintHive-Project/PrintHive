@@ -3,11 +3,13 @@ import path from 'node:path';
 import { Router, type Request, type RequestHandler } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import multer from 'multer';
-import type { OrderDto } from '@printhive/shared-types';
-import { requireAuth, type AuthUser } from '../auth/middleware';
+import type { OrderDetailDto, OrderDto } from '@printhive/shared-types';
+import { requireAuth, requireRole, type AuthUser } from '../auth/middleware';
 import { config } from '../config';
 import { HttpError, asyncHandler, errorBody, sendData } from '../http';
+import { parseInput } from '../validation';
 import { createOrder, getOrder, listOrders } from '../services/orders';
+import { changeStatus, statusInput, submitInput, submitOrder } from '../services/orderStatus';
 import type { FileStorage } from '../services/storage';
 
 export interface OrdersOptions {
@@ -149,7 +151,26 @@ export function createOrdersRouter(options: OrdersOptions): Router {
     '/orders/:id',
     requireAuth,
     asyncHandler(async (req, res) => {
-      sendData<OrderDto>(res, await getOrder(currentUser(req).id, req.params.id));
+      sendData<OrderDetailDto>(res, await getOrder(currentUser(req), req.params.id));
+    })
+  );
+
+  router.post(
+    '/orders/:id/submit',
+    requireAuth,
+    asyncHandler(async (req, res) => {
+      const input = parseInput(submitInput, req.body);
+      sendData<OrderDto>(res, await submitOrder(currentUser(req).id, req.params.id, input));
+    })
+  );
+
+  router.patch(
+    '/orders/:id/status',
+    requireAuth,
+    requireRole('operator', 'admin'),
+    asyncHandler(async (req, res) => {
+      const input = parseInput(statusInput, req.body);
+      sendData<OrderDto>(res, await changeStatus(currentUser(req), req.params.id, input));
     })
   );
 

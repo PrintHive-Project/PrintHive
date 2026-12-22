@@ -74,6 +74,43 @@ export interface OrderDto {
   updatedAt: string;
 }
 
+// Erlaubte Statuswechsel durch Betreiber und Admin (/F70/, /F80/).
+// Entwurf -> Eingegangen macht nur der Kunde selbst (Absenden, /F50/).
+export const ORDER_STATUS_TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
+  DRAFT: [],
+  SUBMITTED: ['PRINTING', 'REJECTED'],
+  PRINTING: ['DONE'],
+  DONE: ['ARCHIVED'],
+  REJECTED: ['ARCHIVED'],
+  ARCHIVED: [],
+};
+
+export interface OrderHistoryEntry {
+  status: OrderStatus;
+  note?: string;
+  createdAt: string;
+}
+
+export interface OrderDetailDto extends OrderDto {
+  history: OrderHistoryEntry[]; // aelteste zuerst
+}
+
+export interface OperatorOrderDto extends OrderDto {
+  customer: Pick<UserDto, 'id' | 'name' | 'email'>;
+}
+
+export interface AdminUserDto extends UserDto {
+  banned: boolean;
+  banReason?: string;
+}
+
+export interface Page<T> {
+  items: T[];
+  page: number;
+  pageSize: number;
+  total: number;
+}
+
 // Befristeter Link zur Originaldatei eines Auftrags
 export interface DownloadLinkDto {
   url: string;

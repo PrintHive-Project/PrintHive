@@ -61,7 +61,12 @@ Jede Verbindung ist ein Pfeilpaar aus Anfrage und Antwort.
 | `GET /api/v1/me` | ja | eigener Benutzer |
 | `POST /api/v1/orders/upload` | ja | STL hochladen, prüfen, Entwurf anlegen |
 | `GET /api/v1/orders` | ja | eigene Aufträge (neueste zuerst, höchstens 100) |
-| `GET /api/v1/orders/:id` | ja | ein eigener Auftrag |
+| `GET /api/v1/orders/:id` | ja | ein Auftrag mit Statusverlauf (eigene; Betreiber und Admin auch fremde außer Entwürfe) |
+| `POST /api/v1/orders/:id/submit` | Eigentümer | Entwurf mit bestandener Prüfung absenden (Material, Menge, Farbe, Notiz) |
+| `PATCH /api/v1/orders/:id/status` | Betreiber, Admin | Statuswechsel nach `ORDER_STATUS_TRANSITIONS` (shared-types), Ablehnen nur mit Grund |
+| `GET /api/v1/operator/orders` | Betreiber, Admin | alle Aufträge außer Entwürfe (`status`, `page`), älteste zuerst, 50 pro Seite |
+| `GET /api/v1/admin/users` | Admin | Benutzer suchen (`search`, `page`), 50 pro Seite |
+| `PATCH /api/v1/admin/users/:id` | Admin | Rolle ändern, sperren, entsperren (nie das eigene Konto; eigene Route statt Better-Auth-Admin-Plugin, ohne Impersonate) |
 | `GET /api/v1/orders/:id/download` | ja | Download-Link, 5 Minuten gültig (Eigentümer; Betreiber und Admin außer fremde Entwürfe) |
 | `GET /api/v1/files/:key` | signierter Link | Datei ausliefern, nur beim Speicher im Dateisystem |
 

@@ -5,7 +5,8 @@ export class HttpError extends Error {
   constructor(
     readonly status: number,
     readonly code: string,
-    message: string
+    message: string,
+    readonly details?: unknown
   ) {
     super(message);
     this.name = 'HttpError';
@@ -26,8 +27,8 @@ export function sendData<T>(res: Response, data: T, status = 200): void {
   res.status(status).json(body);
 }
 
-export function errorBody(code: string, message: string): ApiResponse<never> {
-  return { success: false, error: { code, message } };
+export function errorBody(code: string, message: string, details?: unknown): ApiResponse<never> {
+  return { success: false, error: { code, message, details } };
 }
 
 export const notFoundHandler: RequestHandler = (_req, _res, next) => {
@@ -59,7 +60,7 @@ export const errorHandler: ErrorRequestHandler = (error: unknown, _req, res, nex
   }
   const known = error instanceof HttpError ? error : bodyParserError(error);
   if (known) {
-    res.status(known.status).json(errorBody(known.code, known.message));
+    res.status(known.status).json(errorBody(known.code, known.message, known.details));
     return;
   }
   console.error('Unerwarteter Fehler:', error);
