@@ -82,7 +82,14 @@ function bodyParserError(error: unknown): HttpError | undefined {
   return new HttpError(status, 'BAD_REQUEST', 'Die Anfrage ist ungültig.');
 }
 
+// Der Client hat die Verbindung geschlossen, waehrend der Body noch kam
+function isClientAbort(error: unknown, req: Request): boolean {
+  return req.aborted && error instanceof Error && error.message === 'aborted';
+}
+
 export const errorHandler: ErrorRequestHandler = (error: unknown, req, res, next) => {
+  // Ohne Anmeldung ausloesbar: kein Log, und antworten geht nicht mehr
+  if (isClientAbort(error, req)) return;
   if (res.headersSent) {
     next(error);
     return;
