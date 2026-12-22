@@ -51,8 +51,8 @@ describe('Verfügbarkeit', () => {
     await mkdir(config.uploadDir, { recursive: true });
     const model = path.join(config.uploadDir, 'queue.obj');
     await writeFile(model, TETRAHEDRON);
-    // 2 laufen, 10 warten
-    const running = Array.from({ length: 12 }, () =>
+    // 2 laufen, 40 warten
+    const running = Array.from({ length: 42 }, () =>
       analyzeMeshInWorker(model, 'obj', config.buildVolume)
     );
     const response = await upload(cookie);
