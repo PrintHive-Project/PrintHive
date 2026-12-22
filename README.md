@@ -15,8 +15,8 @@
 ### Installation & Lokaler Start
 ```bash
 # 1. Repository klonen (nach Einladung)
-git clone https://github.com/roger-avdiyskiy/printhive.git
-cd printhive
+git clone https://github.com/PrintHive-Project/PrintHive.git
+cd PrintHive
 
 # 2. Abhaengigkeiten im gesamten Monorepo installieren
 npm install
@@ -28,7 +28,7 @@ cp .env.example .env
 npm run docker:up
 
 # 5. Entwicklungs-Server starten
-# Frontend (Next.js & Three.js):
+# Frontend (Next.js 16 & Three.js):
 npm run dev
 
 # Backend API (Express):
@@ -96,7 +96,7 @@ npm run dev:api
 ## 4. Git-Regeln & Branch-Workflow
 1. **Niemals direkt auf `main` pushen**: Der `main`-Branch ist geschuetzt.
 2. **Feature-Branches erstellen**: `git checkout -b feat/<kuerzel>-<beschreibung>`
-3. **Pull Requests (PR)**: Mindestens 1 Review erforderlich (Roger/David fuer Backend, Nicolai/Eric fuer Frontend, Yasin fuer QA).
+3. **Pull Requests (PR)**: Keine Pflicht-Freigabe durch eine zweite Person. Roger entscheidet und merged, die CI muss grün sein ([E02](docs/entscheidungen/README.md)).
 4. **Keine 3D-Binaerdateien (> 1 MB) in Git**: Testmodelle gehoeren ausschliesslich in `packages/test-assets/`. Echte Uploads laufen ueber den MinIO-Speicher oder Rogers Server.
 5. **Strikte Typografie**: Ausschließlich Standard-ASCII-Minus `-` verwenden.
 
