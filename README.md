@@ -8,7 +8,7 @@
 ## 1. Schnellstart fuer Entwickler
 
 ### Voraussetzungen
-- **Node.js**: Version 20 LTS
+- **Node.js**: Version 24 LTS (für das eingebaute `node:sqlite` der API)
 - **npm**: Version 10+
 - **Docker & Docker Compose**: Fuer lokale Datenbank (PostgreSQL) und S3-Speicher (MinIO)
 
@@ -21,7 +21,7 @@ cd printhive
 # 2. Abhaengigkeiten im gesamten Monorepo installieren
 npm install
 
-# 3. Umgebungsvariablen initialisieren
+# 3. Umgebungsvariablen initialisieren (danach SMTP eintragen, siehe unten!)
 cp .env.example .env
 
 # 4. Lokale Infrastruktur starten (PostgreSQL, MinIO, Adminer)
@@ -34,6 +34,30 @@ npm run dev
 # Backend API (Express):
 npm run dev:api
 ```
+
+### Pflicht: Eigene `.env` mit E-Mail-Versand (SMTP)
+
+> **Jedes Teammitglied muss sich seine eigene `.env` anlegen.** Die Datei steht in `.gitignore` und kommt nie ins Repository, weil sie Passwörter enthält. Wer frisch klont, hat also keine `.env`.
+
+Ohne SMTP-Daten verschickt die API keine Bestätigungscodes. Registrieren geht dann nur, indem man den Code aus dem Terminal von `npm run dev:api` abliest (`[Mail] SMTP ist nicht eingerichtet. Bestätigungscode für ...`).
+
+So richtest du es mit Gmail ein:
+
+1. Eigenes Gmail-Konto verwenden, am besten eines nur für das Projekt.
+2. Bestätigung in zwei Schritten einschalten: https://myaccount.google.com/security
+3. App-Passwort erstellen: https://myaccount.google.com/apppasswords (Name z. B. „PrintHive“). Google zeigt das 16-stellige Passwort **nur einmal** an. Wenn es weg ist, das alte löschen und ein neues erstellen.
+4. In der `.env` eintragen (`SMTP_USER` und `MAIL_FROM` müssen dieselbe Adresse sein):
+   ```
+   SMTP_HOST=smtp.gmail.com
+   SMTP_PORT=465
+   SMTP_SECURE=true
+   SMTP_USER=deine.adresse@gmail.com
+   SMTP_PASS=<16-stelliges App-Passwort ohne Leerzeichen>
+   MAIL_FROM="PrintHive <deine.adresse@gmail.com>"
+   ```
+5. `npm run dev:api` neu starten. Die Meldung „SMTP ist nicht eingerichtet“ darf danach nicht mehr erscheinen.
+
+Passwörter aus der `.env` nie committen, in Chats posten oder einer KI schicken.
 
 ---
 
