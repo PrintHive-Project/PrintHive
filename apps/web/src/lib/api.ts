@@ -19,6 +19,10 @@ const AUTH_MESSAGES: Record<string, string> = {
   USER_ALREADY_EXISTS: 'Diese E-Mail-Adresse ist bereits vergeben.',
   USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: 'Diese E-Mail-Adresse ist bereits vergeben.',
   PASSWORD_TOO_SHORT: 'Das Passwort ist zu kurz (mindestens 8 Zeichen).',
+  PASSWORD_TOO_LONG: 'Das Passwort ist zu lang (höchstens 128 Zeichen).',
+  INVALID_NAME: 'Der Name braucht 1 bis 100 Zeichen.',
+  // Registrieren meldet eine ungültige E-Mail-Adresse so
+  VALIDATION_ERROR: 'Die Eingaben sind ungültig. Bitte prüfe die E-Mail-Adresse.',
   ACCOUNT_LOCKED: 'Dieses Konto ist gesperrt.',
 };
 
