@@ -1,1 +1,2 @@
-ALTER TABLE "mesh_results" ADD COLUMN "defect_edges" jsonb DEFAULT '[]'::jsonb NOT NULL;
+ALTER TABLE "mesh_results" ADD COLUMN "defect_edges" jsonb DEFAULT '[]'::jsonb NOT NULL;--> statement-breakpoint
+CREATE INDEX "orders_status_created_at_idx" ON "orders" USING btree ("status","created_at");

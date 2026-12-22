@@ -127,6 +127,8 @@ export const orders = pgTable(
     check('orders_material_check', sql`${table.status} = 'DRAFT' OR ${table.material} IS NOT NULL`),
     check('orders_quantity_check', sql`${table.quantity} >= 1`),
     index('orders_user_id_created_at_idx').on(table.userId, table.createdAt),
+    // Betreiber-Liste: nach Status filtern, aelteste zuerst
+    index('orders_status_created_at_idx').on(table.status, table.createdAt),
   ]
 );
 

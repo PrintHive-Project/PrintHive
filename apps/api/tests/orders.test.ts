@@ -108,7 +108,7 @@ describe('Upload', () => {
     expect(created.body.data.analysis.defectEdges).toHaveLength(4);
     const id: string = created.body.data.id;
     const single = await request(app).get(`/api/v1/orders/${id}`).set('Cookie', cookie);
-    expect(single.body.data).toEqual(created.body.data);
+    expect(single.body.data).toEqual({ ...created.body.data, history: expect.any(Array) });
     const list = await request(app).get('/api/v1/orders').set('Cookie', cookie);
     expect(list.body.data[0].analysis.defectEdges).toEqual([]);
   });
