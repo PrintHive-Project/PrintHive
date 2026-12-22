@@ -6,6 +6,7 @@ import { config } from '../config';
 import { loggable } from '../log';
 import { db } from '../db/client';
 import { accounts, sessions, users, verifications } from '../db/schema';
+import { passwordHashing } from './password';
 
 export const ACCOUNT_LOCKED_MESSAGE = 'Dieses Konto ist gesperrt.';
 
@@ -57,6 +58,7 @@ export const auth = betterAuth({
     minPasswordLength: 8,
     maxPasswordLength: 128,
     requireEmailVerification: false,
+    password: passwordHashing,
   },
   user: {
     // input: false, damit niemand sich selbst zum Admin macht oder entsperrt
