@@ -47,6 +47,15 @@ jobs:
       - name: Typecheck Shared Types
         run: npm run typecheck --workspace=packages/shared-types
 
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck Web
+        run: npm run typecheck --workspace=apps/web
+
+      - name: Build Web
+        run: npm run build --workspace=apps/web
+
       - name: Typecheck Backend API
         run: npm run typecheck --workspace=apps/api
 

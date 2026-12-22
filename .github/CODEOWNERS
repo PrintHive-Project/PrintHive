@@ -1,0 +1,24 @@
+# Zuständigkeiten nach docs/projekt/TEAM_ROLES.md.
+# Nur zur Orientierung: keine Pflicht-Freigabe (E02). Die letzte passende Zeile gilt.
+
+*                               @RogerAvdiyskiy
+
+# Organisation und Releases
+/docs/projekt/                  @RogerAvdiyskiy @eric-laurent
+
+# Backend, Datenbank, Infrastruktur
+/apps/api/                      @RogerAvdiyskiy
+/packages/shared-types/         @RogerAvdiyskiy
+/docker-compose.yml             @RogerAvdiyskiy
+/infra/                         @RogerAvdiyskiy
+
+# Frontend und 3D-Viewer
+/apps/web/                      @RogerAvdiyskiy @nicolaidjambazov-cloud
+
+# 3D-Pipeline
+/apps/api/src/services/mesh/    @RogerAvdiyskiy @Davo00234
+
+# Qualitätssicherung und CI
+/apps/api/tests/                @RogerAvdiyskiy @Mxngekyo
+/apps/web/tests/                @RogerAvdiyskiy @Mxngekyo
+/.github/workflows/             @RogerAvdiyskiy @Mxngekyo
