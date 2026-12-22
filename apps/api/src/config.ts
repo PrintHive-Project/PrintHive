@@ -7,6 +7,17 @@ const repoRoot = path.resolve(__dirname, '../../..');
 // Laedt .env aus dem Monorepo Root
 dotenv.config({ path: path.join(repoRoot, '.env') });
 
+export interface S3Config {
+  endpoint: string;
+  publicEndpoint: string; // Adresse, die der Browser sieht
+  accessKey: string;
+  secretKey: string;
+  region: string;
+  bucket: string;
+}
+
+export type StorageConfig = { driver: 'filesystem' } | { driver: 's3'; s3: S3Config };
+
 export interface AppConfig {
   env: string;
   port: number;
@@ -16,6 +27,7 @@ export interface AppConfig {
   webOrigins: string[];
   trustProxy: number;
   uploadDir: string;
+  storage: StorageConfig;
   maxUploadBytes: number;
   buildVolume: { x: number; y: number; z: number };
 }
@@ -49,6 +61,36 @@ function parseBuildVolume(value: string): AppConfig['buildVolume'] {
     throw new Error('BUILD_VOLUME_MM ist ungültig: erwartet wird z. B. 220x220x250.');
   }
   return { x, y, z };
+}
+
+function parseStorage(env: NodeJS.ProcessEnv): StorageConfig {
+  const driver = env.STORAGE_DRIVER || 'filesystem';
+  if (driver === 'filesystem') return { driver };
+  if (driver !== 's3') {
+    throw new Error('STORAGE_DRIVER ist ungültig: erwartet wird filesystem oder s3.');
+  }
+  // Keine Standard-Passwoerter
+  const required = (name: string): string => {
+    const value = env[name];
+    if (!value) {
+      throw new Error(`${name} muss bei STORAGE_DRIVER=s3 gesetzt sein.`);
+    }
+    return value;
+  };
+  const endpoint = parseOrigin('S3_ENDPOINT', required('S3_ENDPOINT'));
+  return {
+    driver,
+    s3: {
+      endpoint,
+      publicEndpoint: env.S3_PUBLIC_ENDPOINT
+        ? parseOrigin('S3_PUBLIC_ENDPOINT', env.S3_PUBLIC_ENDPOINT)
+        : endpoint,
+      accessKey: required('S3_ACCESS_KEY'),
+      secretKey: required('S3_SECRET_KEY'),
+      region: env.S3_REGION || 'eu-central-1',
+      bucket: env.S3_BUCKET_MODELS || 'printhive-raw-models',
+    },
+  };
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
@@ -86,6 +128,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
     webOrigins,
     trustProxy: parseInteger('TRUST_PROXY', env.TRUST_PROXY || '0', 0, 10),
     uploadDir: path.resolve(repoRoot, env.UPLOAD_DIR || 'storage'),
+    storage: parseStorage(env),
     maxUploadBytes: parseInteger('MAX_UPLOAD_MB', env.MAX_UPLOAD_MB || '100', 1, 1024) * 1024 * 1024,
     buildVolume: parseBuildVolume(env.BUILD_VOLUME_MM || '220x220x250'),
   };

@@ -21,6 +21,7 @@ export default defineConfig({
       TRUST_PROXY: '0',
       UPLOAD_DIR: path.join(os.tmpdir(), `printhive-test-${process.pid}`),
       MAX_UPLOAD_MB: '100',
+      STORAGE_DRIVER: 'filesystem',
       BUILD_VOLUME_MM: '220x220x250',
     },
   },

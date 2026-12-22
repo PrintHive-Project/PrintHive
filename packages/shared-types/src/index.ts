@@ -74,6 +74,12 @@ export interface OrderDto {
   updatedAt: string;
 }
 
+// Befristeter Link zur Originaldatei eines Auftrags
+export interface DownloadLinkDto {
+  url: string;
+  expiresAt: string;
+}
+
 export interface ApiResponse<T> {
   success: boolean;
   data?: T;
