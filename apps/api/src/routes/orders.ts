@@ -10,9 +10,10 @@ import { HttpError, asyncHandler, errorBody, sendData } from '../http';
 import { parseInput } from '../validation';
 import { createOrder, getOrder, listOrders } from '../services/orders';
 import { changeStatus, statusInput, submitInput, submitOrder } from '../services/orderStatus';
-import { createFileSystemStorage } from '../services/storage';
+import type { FileStorage } from '../services/storage';
 
 export interface OrdersOptions {
+  storage: FileStorage;
   uploadLimit: number; // Uploads pro Benutzer und Stunde
   maxUploadBytes: number;
 }
@@ -65,7 +66,7 @@ function uploadError(error: unknown): unknown {
 
 export function createOrdersRouter(options: OrdersOptions): Router {
   const router = Router();
-  const storage = createFileSystemStorage(config.uploadDir);
+  const { storage } = options;
   const tempDir = path.join(config.uploadDir, 'tmp');
 
   const receive = multer({

@@ -111,6 +111,12 @@ export interface Page<T> {
   total: number;
 }
 
+// Befristeter Link zur Originaldatei eines Auftrags
+export interface DownloadLinkDto {
+  url: string;
+  expiresAt: string;
+}
+
 export interface ApiResponse<T> {
   success: boolean;
   data?: T;

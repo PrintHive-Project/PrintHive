@@ -8,9 +8,11 @@ import { config } from './config';
 import { HttpError, errorBody, errorHandler, notFoundHandler } from './http';
 import { healthRouter } from './routes/health';
 import { meRouter } from './routes/me';
+import { createFilesRouter } from './routes/files';
 import { createOrdersRouter } from './routes/orders';
 import { operatorRouter } from './routes/operator';
 import { adminRouter } from './routes/admin';
+import { createStorage, type FileStorage } from './services/storage';
 
 export interface AppOptions {
   // Nur fuer Tests gedacht: kleinere Grenzen
@@ -18,6 +20,8 @@ export interface AppOptions {
   signUpLimit?: number;
   uploadLimit?: number;
   maxUploadBytes?: number;
+  // index.ts reicht den bereits gestarteten Speicher herein
+  storage?: FileStorage;
 }
 
 const WRITE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
@@ -90,6 +94,7 @@ function authLimiter(limit: number, skipSuccessfulRequests: boolean): RequestHan
 
 export function createApp(options: AppOptions = {}): Express {
   const app = express();
+  const storage = options.storage ?? createStorage(config);
 
   app.set('trust proxy', config.trustProxy);
   app.use(helmet());
@@ -113,6 +118,7 @@ export function createApp(options: AppOptions = {}): Express {
   app.use(
     '/api/v1',
     createOrdersRouter({
+      storage,
       uploadLimit: options.uploadLimit ?? 30,
       maxUploadBytes: options.maxUploadBytes ?? config.maxUploadBytes,
     })
@@ -120,6 +126,7 @@ export function createApp(options: AppOptions = {}): Express {
 
   app.use('/api/v1', operatorRouter);
   app.use('/api/v1', adminRouter);
+  app.use('/api/v1', createFilesRouter(storage));
 
   app.use(notFoundHandler);
   app.use(errorHandler);

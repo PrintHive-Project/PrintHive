@@ -67,6 +67,8 @@ Jede Verbindung ist ein Pfeilpaar aus Anfrage und Antwort.
 | `GET /api/v1/operator/orders` | Betreiber, Admin | alle Aufträge außer Entwürfe (`status`, `page`), älteste zuerst, 50 pro Seite |
 | `GET /api/v1/admin/users` | Admin | Benutzer suchen (`search`, `page`), 50 pro Seite |
 | `PATCH /api/v1/admin/users/:id` | Admin | Rolle ändern, sperren, entsperren (nie das eigene Konto; eigene Route statt Better-Auth-Admin-Plugin, ohne Impersonate) |
+| `GET /api/v1/orders/:id/download` | ja | Download-Link, 5 Minuten gültig (Eigentümer; Betreiber und Admin außer fremde Entwürfe) |
+| `GET /api/v1/files/:key` | signierter Link | Datei ausliefern, nur beim Speicher im Dateisystem |
 
 ## Legende zum Diagramm
 
@@ -101,9 +103,10 @@ Das Projekt ist als npm-Monorepo aufgebaut:
 Stand 03.12.2026. Diese Punkte weichen vom Zielbild ab und werden schrittweise angeglichen:
 
 - `docker-compose.yml` startet nur `postgres`, `minio` und `adminer`. Container für Nginx, Next.js Web und Express API fehlen noch. Web und API laufen lokal per `npm run dev` bzw. `npm run dev:api`.
-- PostgreSQL (5432), MinIO (9000, Konsole 9001) und Adminer (8080) sind auf den Host gemappt, also von außen erreichbar. Im Zielbild ist nur 443 offen. Adminer und die MinIO-Konsole sind nur für die Entwicklung gedacht.
+- PostgreSQL (5432), MinIO (9000, Konsole 9001) und Adminer (8080) sind auf den Host gemappt, aber nur an `127.0.0.1`. Im Zielbild ist nur 443 offen. Adminer und die Konsole sind nur für die Entwicklung gedacht.
 - Der erste Frontend-Prototyp liegt noch im Ordner `Frontend/` und nicht in `apps/web`.
-- Die API speichert Uploads vorerst im Dateisystem statt in MinIO (E10). Sie prüft die Datei, bevor sie gespeichert wird.
+- Die API speichert Uploads standardmäßig im Dateisystem (E10), mit `STORAGE_DRIVER=s3` im S3-Speicher. Sie prüft die Datei, bevor sie gespeichert wird.
+- MinIO ist eingestellt (`minio/minio` archiviert, Images entfernt). Stattdessen läuft der gepflegte Fork `pgsty/silo` (früher `pgsty/minio`) mit fester Version. Die API nutzt nur das S3-Protokoll.
 - Die Mesh-Prüfung liefert vorerst nur die Zahl der Dreiecke und die Maße (inkl. Passt-in-den-Bauraum). Dichtheit, Eckpunkte und Volumen fehlen noch, der Prüfstatus bleibt `PENDING`.
 - Uploads sind vorerst nur als STL möglich.
 
