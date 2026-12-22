@@ -59,7 +59,7 @@ Jede Verbindung ist ein Pfeilpaar aus Anfrage und Antwort.
 | `GET /api/v1/health` | nein | API und Datenbank erreichbar |
 | `/api/v1/auth/*` | teils | Registrieren, Anmelden, Abmelden, Sitzung (Better-Auth) |
 | `GET /api/v1/me` | ja | eigener Benutzer |
-| `POST /api/v1/orders/upload` | ja | STL hochladen, prüfen, Entwurf anlegen |
+| `POST /api/v1/orders/upload` | ja | STL oder OBJ hochladen, prüfen, Entwurf anlegen |
 | `GET /api/v1/orders` | ja | eigene Aufträge (neueste zuerst, höchstens 100) |
 | `GET /api/v1/orders/:id` | ja | ein eigener Auftrag |
 
@@ -99,8 +99,7 @@ Stand 03.12.2026. Diese Punkte weichen vom Zielbild ab und werden schrittweise a
 - PostgreSQL (5432), MinIO (9000, Konsole 9001) und Adminer (8080) sind auf den Host gemappt, also von außen erreichbar. Im Zielbild ist nur 443 offen. Adminer und die MinIO-Konsole sind nur für die Entwicklung gedacht.
 - Der erste Frontend-Prototyp liegt noch im Ordner `Frontend/` und nicht in `apps/web`.
 - Die API speichert Uploads vorerst im Dateisystem statt in MinIO (E10). Sie prüft die Datei, bevor sie gespeichert wird.
-- Die Mesh-Prüfung liefert vorerst nur die Zahl der Dreiecke und die Maße (inkl. Passt-in-den-Bauraum). Dichtheit, Eckpunkte und Volumen fehlen noch, der Prüfstatus bleibt `PENDING`.
-- Uploads sind vorerst nur als STL möglich.
+- Die Wandstärke wird nur als Hinweis an einer Stichprobe geprüft (höchstens 2000 Dreiecke, 2 s), nie als Fehler gewertet.
 
 ## Pflege dieser Datei
 

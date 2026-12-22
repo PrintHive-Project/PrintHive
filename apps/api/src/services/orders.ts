@@ -5,7 +5,7 @@ import { config } from '../config';
 import { db } from '../db/client';
 import { meshResults, orderStatusHistory, orders } from '../db/schema';
 import { HttpError } from '../http';
-import { StlFormatError, analyzeStlInWorker, type MeshReport } from './mesh';
+import { MeshFormatError, analyzeMeshInWorker, type MeshFormat, type MeshReport } from './mesh';
 import type { FileStorage } from './storage';
 
 const LIST_LIMIT = 100;
@@ -22,7 +22,8 @@ export interface Upload {
 }
 
 // Der interne Speicherschluessel (fileKey) geht nie an den Client
-function toDto(order: OrderRow, mesh: MeshRow | null): OrderDto {
+// Defekte Kanten nur in Detail und Upload-Antwort, sonst wird die Liste riesig
+function toDto(order: OrderRow, mesh: MeshRow | null, withDefects = true): OrderDto {
   return {
     id: order.id,
     userId: order.userId,
@@ -39,6 +40,7 @@ function toDto(order: OrderRow, mesh: MeshRow | null): OrderDto {
           volumeCm3: mesh.volumeCm3,
           boundingBox: mesh.bbox,
           warnings: mesh.warnings,
+          defectEdges: withDefects ? mesh.defectEdges : [],
         }
       : undefined,
     settings: order.material
@@ -56,12 +58,15 @@ function toDto(order: OrderRow, mesh: MeshRow | null): OrderDto {
 }
 
 // completed = false, wenn der Worker abgebrochen ist (Zeitlimit oder Absturz)
-async function analyze(path: string): Promise<{ report: MeshReport; completed: boolean }> {
+async function analyze(
+  path: string,
+  format: MeshFormat,
+): Promise<{ report: MeshReport; completed: boolean }> {
   try {
-    return { report: await analyzeStlInWorker(path, config.buildVolume), completed: true };
+    return { report: await analyzeMeshInWorker(path, format, config.buildVolume), completed: true };
   } catch (error) {
-    if (error instanceof StlFormatError) {
-      throw new HttpError(422, 'INVALID_STL', error.message);
+    if (error instanceof MeshFormatError) {
+      throw new HttpError(422, 'INVALID_MODEL', error.message);
     }
     console.error('Mesh-Prüfung abgebrochen:', error);
     return {
@@ -75,6 +80,7 @@ async function analyze(path: string): Promise<{ report: MeshReport; completed: b
         volumeCm3: null,
         boundingBox: null,
         warnings: ['Prüfung konnte nicht abgeschlossen werden.'],
+        defectEdges: [],
       },
     };
   }
@@ -83,8 +89,9 @@ async function analyze(path: string): Promise<{ report: MeshReport; completed: b
 // Geprueft wird die Temp-Datei: FileStorage gibt keinen Pfad heraus, und kaputte
 // Dateien landen so gar nicht erst im Speicher.
 export async function createOrder(storage: FileStorage, upload: Upload): Promise<OrderDto> {
-  const { report, completed } = await analyze(upload.tempPath);
-  const fileKey = `${randomUUID()}.stl`;
+  const format: MeshFormat = upload.fileName.toLowerCase().endsWith('.obj') ? 'obj' : 'stl';
+  const { report, completed } = await analyze(upload.tempPath, format);
+  const fileKey = `${randomUUID()}.${format}`;
   try {
     await storage.save(fileKey, upload.tempPath);
     return await db.transaction(async (tx) => {
@@ -109,6 +116,7 @@ export async function createOrder(storage: FileStorage, upload: Upload): Promise
           volumeCm3: report.volumeCm3,
           bbox: report.boundingBox,
           warnings: report.warnings,
+          defectEdges: report.defectEdges,
           checkedAt: completed ? new Date() : null,
         })
         .returning();
@@ -133,7 +141,7 @@ export async function listOrders(userId: string): Promise<OrderDto[]> {
     .where(eq(orders.userId, userId))
     .orderBy(desc(orders.createdAt), desc(orders.id))
     .limit(LIST_LIMIT);
-  return rows.map((row) => toDto(row.orders, row.mesh_results));
+  return rows.map((row) => toDto(row.orders, row.mesh_results, false));
 }
 
 // Fremde Auftraege sehen aus wie unbekannte

@@ -1,0 +1,1 @@
+ALTER TABLE "mesh_results" ADD COLUMN "defect_edges" jsonb DEFAULT '[]'::jsonb NOT NULL;

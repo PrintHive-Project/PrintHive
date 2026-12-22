@@ -8,6 +8,18 @@ export interface MeshReport {
   volumeCm3: number | null;
   boundingBox: { x: number; y: number; z: number } | null;
   warnings: string[];
+  defectEdges: number[][];
+}
+
+export type MeshFormat = 'stl' | 'obj';
+
+export interface Bounds {
+  minX: number;
+  maxX: number;
+  minY: number;
+  maxY: number;
+  minZ: number;
+  maxZ: number;
 }
 
 export interface BuildVolume {
@@ -19,6 +31,7 @@ export interface BuildVolume {
 // Nachrichten zwischen Hauptthread und Worker
 export interface WorkerInput {
   filePath: string;
+  format: MeshFormat;
   buildVolume: BuildVolume;
 }
 

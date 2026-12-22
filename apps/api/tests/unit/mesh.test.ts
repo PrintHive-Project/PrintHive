@@ -3,10 +3,13 @@ import os from 'os';
 import path from 'path';
 import { performance } from 'perf_hooks';
 import { describe, expect, it } from 'vitest';
-import { analyzeStl, analyzeStlInWorker, StlFormatError } from '../../src/services/mesh';
-import { analyzeStlInWorker as runStlInWorker } from '../../src/services/mesh/runner';
+import { MeshFormatError, analyzeMesh, analyzeMeshInWorker } from '../../src/services/mesh';
+import { analyzeMeshInWorker as runMeshInWorker } from '../../src/services/mesh/runner';
+import type { BuildVolume } from '../../src/services/mesh';
 
 const BUILD_VOLUME = { x: 220, y: 220, z: 250 };
+const analyzeStl = (data: Buffer, volume: BuildVolume) => analyzeMesh(data, 'stl', volume);
+const analyzeStlInWorker = (file: string, volume: BuildVolume) => analyzeMeshInWorker(file, 'stl', volume);
 const SAMPLE_CUBE_PATH = path.resolve(__dirname, '../../../../packages/test-assets/sample_cube.stl');
 
 // Erzeugt eine gueltige binaere STL-Datei mit n identischen Dreiecken
@@ -51,14 +54,15 @@ describe('analyzeStl', () => {
     const report = analyzeStl(cubeData, BUILD_VOLUME);
 
     expect(report).toEqual({
-      checkStatus: 'PENDING',
-      isWatertight: null,
+      checkStatus: 'PASSED',
+      isWatertight: true,
       fitsBuildVolume: true,
-      vertexCount: null,
+      vertexCount: 8,
       triangleCount: 12,
-      volumeCm3: null,
+      volumeCm3: 8,
       boundingBox: { x: 20, y: 20, z: 20 },
-      warnings: ['Dichtheitsprüfung noch nicht verfügbar.'],
+      warnings: [],
+      defectEdges: [],
     });
   });
 
@@ -85,16 +89,16 @@ describe('analyzeStl', () => {
     expect(exactFit.fitsBuildVolume).toBe(true);
   });
 
-  describe('Fehlerfaelle (StlFormatError)', () => {
+  describe('Fehlerfaelle (MeshFormatError)', () => {
     it('wirft bei abgeschnittener binaerer STL (letzte 10 Byte fehlen)', () => {
       const truncated = binaryStl(2, 10).subarray(0, -10);
-      expect(() => analyzeStl(truncated, BUILD_VOLUME)).toThrow(StlFormatError);
+      expect(() => analyzeStl(truncated, BUILD_VOLUME)).toThrow(MeshFormatError);
     });
 
     it('wirft bei nach der Haelfte abgeschnittenem ASCII-Wuerfel', async () => {
       const cubeData = await fs.readFile(SAMPLE_CUBE_PATH);
       const half = cubeData.subarray(0, Math.floor(cubeData.length / 2));
-      expect(() => analyzeStl(half, BUILD_VOLUME)).toThrow(StlFormatError);
+      expect(() => analyzeStl(half, BUILD_VOLUME)).toThrow(MeshFormatError);
     });
 
     it('wirft bei ASCII-STL ohne endsolid', () => {
@@ -109,7 +113,7 @@ describe('analyzeStl', () => {
           '  endfacet\n',
         'utf8',
       );
-      expect(() => analyzeStl(data, BUILD_VOLUME)).toThrow(StlFormatError);
+      expect(() => analyzeStl(data, BUILD_VOLUME)).toThrow(MeshFormatError);
     });
 
     it('wirft bei Facet mit nur 2 vertex-Zeilen', () => {
@@ -124,31 +128,31 @@ describe('analyzeStl', () => {
           'endsolid test\n',
         'utf8',
       );
-      expect(() => analyzeStl(data, BUILD_VOLUME)).toThrow(StlFormatError);
+      expect(() => analyzeStl(data, BUILD_VOLUME)).toThrow(MeshFormatError);
     });
 
     it('wirft bei leerem Buffer', () => {
-      expect(() => analyzeStl(Buffer.alloc(0), BUILD_VOLUME)).toThrow(StlFormatError);
+      expect(() => analyzeStl(Buffer.alloc(0), BUILD_VOLUME)).toThrow(MeshFormatError);
     });
 
     it('wirft bei einfacher Textdatei "Hallo Welt"', () => {
-      expect(() => analyzeStl(Buffer.from('Hallo Welt', 'utf8'), BUILD_VOLUME)).toThrow(StlFormatError);
+      expect(() => analyzeStl(Buffer.from('Hallo Welt', 'utf8'), BUILD_VOLUME)).toThrow(MeshFormatError);
     });
 
     it('wirft bei binaerer STL mit 0 Dreiecken', () => {
-      expect(() => analyzeStl(binaryStl(0), BUILD_VOLUME)).toThrow(StlFormatError);
+      expect(() => analyzeStl(binaryStl(0), BUILD_VOLUME)).toThrow(MeshFormatError);
     });
 
     it('wirft bei leerem ASCII-Solid ("solid x\\nendsolid x\\n")', () => {
       expect(() => analyzeStl(Buffer.from('solid x\nendsolid x\n', 'utf8'), BUILD_VOLUME)).toThrow(
-        StlFormatError,
+        MeshFormatError,
       );
     });
 
     it('wirft bei NaN-Koordinate in binaerer STL', () => {
       const nanData = binaryStl(1, 10);
       nanData.writeFloatLE(Number.NaN, 84 + 12);
-      expect(() => analyzeStl(nanData, BUILD_VOLUME)).toThrow(StlFormatError);
+      expect(() => analyzeStl(nanData, BUILD_VOLUME)).toThrow(MeshFormatError);
     });
 
     it('wirft bei "nan" als ASCII-Koordinate', () => {
@@ -164,7 +168,7 @@ describe('analyzeStl', () => {
           'endsolid test\n',
         'utf8',
       );
-      expect(() => analyzeStl(data, BUILD_VOLUME)).toThrow(StlFormatError);
+      expect(() => analyzeStl(data, BUILD_VOLUME)).toThrow(MeshFormatError);
     });
 
     it('wirft bei "inf" als ASCII-Koordinate', () => {
@@ -180,7 +184,7 @@ describe('analyzeStl', () => {
           'endsolid test\n',
         'utf8',
       );
-      expect(() => analyzeStl(data, BUILD_VOLUME)).toThrow(StlFormatError);
+      expect(() => analyzeStl(data, BUILD_VOLUME)).toThrow(MeshFormatError);
     });
   });
 
@@ -231,7 +235,7 @@ describe('analyzeStlInWorker', () => {
   );
 
   it(
-    'lehnt kaputte Datei mit StlFormatError und fehlende Datei mit normalem Error ab',
+    'lehnt kaputte Datei mit MeshFormatError und fehlende Datei mit normalem Error ab',
     async () => {
       await withTempDir(async (dir) => {
         const brokenPath = path.join(dir, 'kaputt.stl');
@@ -240,14 +244,14 @@ describe('analyzeStlInWorker', () => {
         const brokenErr: unknown = await analyzeStlInWorker(brokenPath, BUILD_VOLUME).catch(
           (err: unknown) => err,
         );
-        expect(brokenErr).toBeInstanceOf(StlFormatError);
+        expect(brokenErr).toBeInstanceOf(MeshFormatError);
 
         const missingPath = path.join(dir, 'fehlt.stl');
         const missingErr: unknown = await analyzeStlInWorker(missingPath, BUILD_VOLUME).catch(
           (err: unknown) => err,
         );
         expect(missingErr).toBeInstanceOf(Error);
-        expect(missingErr).not.toBeInstanceOf(StlFormatError);
+        expect(missingErr).not.toBeInstanceOf(MeshFormatError);
       });
     },
     30_000,
@@ -286,7 +290,7 @@ describe('analyzeStlInWorker', () => {
 
         expect(results[1].status).toBe('rejected');
         if (results[1].status === 'rejected') {
-          expect(results[1].reason).toBeInstanceOf(StlFormatError);
+          expect(results[1].reason).toBeInstanceOf(MeshFormatError);
         }
 
         expect(results[2].status).toBe('fulfilled');
@@ -296,7 +300,7 @@ describe('analyzeStlInWorker', () => {
 
         expect(results[3].status).toBe('rejected');
         if (results[3].status === 'rejected') {
-          expect(results[3].reason).toBeInstanceOf(StlFormatError);
+          expect(results[3].reason).toBeInstanceOf(MeshFormatError);
         }
 
         expect(results[4].status).toBe('fulfilled');
@@ -313,17 +317,17 @@ describe('analyzeStlInWorker', () => {
   );
 
   it(
-    'bricht bei timeoutMs=1 ohne StlFormatError ab und gibt Platz fuer 3 Folgeauftraege frei',
+    'bricht bei timeoutMs=1 ohne MeshFormatError ab und gibt Platz fuer 3 Folgeauftraege frei',
     async () => {
       await withTempDir(async (dir) => {
         const slowPath = path.join(dir, 'slow.stl');
         await fs.writeFile(slowPath, binaryStl(100_000, 10));
 
-        const timeoutErr: unknown = await runStlInWorker(slowPath, BUILD_VOLUME, 1).catch(
+        const timeoutErr: unknown = await runMeshInWorker(slowPath, 'stl', BUILD_VOLUME, 1).catch(
           (err: unknown) => err,
         );
         expect(timeoutErr).toBeInstanceOf(Error);
-        expect(timeoutErr).not.toBeInstanceOf(StlFormatError);
+        expect(timeoutErr).not.toBeInstanceOf(MeshFormatError);
 
         const followUps = await Promise.all([
           analyzeStlInWorker(SAMPLE_CUBE_PATH, BUILD_VOLUME),

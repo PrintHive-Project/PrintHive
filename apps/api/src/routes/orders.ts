@@ -79,8 +79,8 @@ export function createOrdersRouter(options: OrdersOptions): Router {
     defParamCharset: 'utf8',
     limits: { fileSize: options.maxUploadBytes, files: 1, fields: 0 },
     fileFilter: (_req, file, done) => {
-      if (!displayName(file.originalname).toLowerCase().endsWith('.stl')) {
-        done(new HttpError(415, 'UNSUPPORTED_FILE_TYPE', 'Nur STL-Dateien sind erlaubt.'));
+      if (!/\.(stl|obj)$/i.test(displayName(file.originalname))) {
+        done(new HttpError(415, 'UNSUPPORTED_FILE_TYPE', 'Nur STL- und OBJ-Dateien sind erlaubt.'));
         return;
       }
       done(null, true);

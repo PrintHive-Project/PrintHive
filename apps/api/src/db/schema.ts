@@ -158,5 +158,6 @@ export const meshResults = pgTable('mesh_results', {
   volumeCm3: real('volume_cm3'),
   bbox: jsonb('bbox').$type<BoundingBox>(),
   warnings: jsonb('warnings').$type<string[]>().notNull().default([]),
+  defectEdges: jsonb('defect_edges').$type<number[][]>().notNull().default([]),
   checkedAt: timestamp('checked_at', { withTimezone: true }),
 });

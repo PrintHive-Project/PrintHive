@@ -49,6 +49,7 @@ export interface MeshAnalysisResult {
   volumeCm3: number | null;         // Berechnetes Volumen in Kubikzentimetern
   boundingBox: BoundingBox | null;  // Abmessungen in Millimetern
   warnings: string[];               // Warnungen (z. B. Wandstaerke zu gering)
+  defectEdges: number[][];          // Fehlerhafte Kanten [x1,y1,z1,x2,y2,z2], max. 500
 }
 
 // Materialliste laut Entscheidung E15

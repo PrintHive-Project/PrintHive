@@ -1,8 +1,8 @@
 import { Worker } from 'node:worker_threads';
 import type { WorkerOptions } from 'node:worker_threads';
 import { join } from 'node:path';
-import { StlFormatError } from './errors';
-import type { BuildVolume, MeshReport, WorkerOutput } from './types';
+import { MeshFormatError } from './errors';
+import type { BuildVolume, MeshFormat, MeshReport, WorkerInput, WorkerOutput } from './types';
 
 const MAX_WORKERS = 2;
 let activeWorkers = 0;
@@ -45,8 +45,7 @@ function isWorkerOutput(value: unknown): value is WorkerOutput {
   return false;
 }
 
-function createWorker(filePath: string, buildVolume: BuildVolume): Worker {
-  const workerData = { filePath, buildVolume };
+function createWorker(workerData: WorkerInput): Worker {
   const options: WorkerOptions = {
     workerData,
     resourceLimits: {
@@ -69,14 +68,13 @@ function createWorker(filePath: string, buildVolume: BuildVolume): Worker {
 }
 
 function runWorker(
-  filePath: string,
-  buildVolume: BuildVolume,
+  input: WorkerInput,
   timeoutMs: number,
 ): Promise<MeshReport> {
   return new Promise<MeshReport>((resolve, reject) => {
     let worker: Worker;
     try {
-      worker = createWorker(filePath, buildVolume);
+      worker = createWorker(input);
     } catch (error) {
       reject(error instanceof Error ? error : new Error(String(error)));
       return;
@@ -122,7 +120,7 @@ function runWorker(
       clearTimer();
 
       if (timedOut) {
-        reject(new Error('Zeitüberschreitung bei der STL-Prüfung.'));
+        reject(new Error('Zeitüberschreitung bei der Modell-Prüfung.'));
         return;
       }
 
@@ -130,7 +128,7 @@ function runWorker(
         if (output.ok) {
           resolve(output.report);
         } else if (output.formatError) {
-          reject(new StlFormatError(output.message));
+          reject(new MeshFormatError(output.message));
         } else {
           reject(new Error(output.message));
         }
@@ -147,14 +145,15 @@ function runWorker(
   });
 }
 
-export async function analyzeStlInWorker(
+export async function analyzeMeshInWorker(
   filePath: string,
+  format: MeshFormat,
   buildVolume: BuildVolume,
   timeoutMs = 60_000,
 ): Promise<MeshReport> {
   await acquireSlot();
   try {
-    return await runWorker(filePath, buildVolume, timeoutMs);
+    return await runWorker({ filePath, format, buildVolume }, timeoutMs);
   } finally {
     releaseSlot();
   }
