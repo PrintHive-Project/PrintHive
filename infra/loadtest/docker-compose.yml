@@ -57,6 +57,8 @@ services:
       WEB_ORIGIN: http://api:5000
       # Damit jeder simulierte Benutzer über X-Forwarded-For eine eigene Adresse hat
       TRUST_PROXY: '1'
+      # Das Upload-tmpfs ist kleiner als die normale Reserve von 5 GB
+      MIN_FREE_DISK_GB: '0'
     volumes:
       - uploads:/uploads
     tmpfs:
