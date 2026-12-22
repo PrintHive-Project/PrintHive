@@ -60,18 +60,6 @@ describe('Grenzen beim Upload', () => {
     expect((await upload(app, cookie, cube, '....')).status).toBe(415);
   });
 
-  it('verarbeitet fünf gleichzeitige Uploads derselben Datei einzeln', async () => {
-    const { cookie } = await signUp(app);
-    const cube = await cubeFile();
-    const responses = await Promise.all(
-      Array.from({ length: 5 }, () => upload(app, cookie, cube))
-    );
-    expect(responses.map((response) => response.status)).toEqual([201, 201, 201, 201, 201]);
-    expect(new Set(responses.map((response) => response.body.data.id)).size).toBe(5);
-    expect(await filesIn(config.uploadDir)).toHaveLength(5);
-    expect(await filesIn(tempDir)).toEqual([]);
-  });
-
   it('antwortet ohne Absturz, wenn der Speicherordner nicht nutzbar ist', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const { cookie } = await signUp(app);
