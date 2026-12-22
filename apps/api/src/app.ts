@@ -9,6 +9,8 @@ import { HttpError, errorBody, errorHandler, notFoundHandler } from './http';
 import { healthRouter } from './routes/health';
 import { meRouter } from './routes/me';
 import { createOrdersRouter } from './routes/orders';
+import { operatorRouter } from './routes/operator';
+import { adminRouter } from './routes/admin';
 
 export interface AppOptions {
   // Nur fuer Tests gedacht: kleinere Grenzen
@@ -115,6 +117,9 @@ export function createApp(options: AppOptions = {}): Express {
       maxUploadBytes: options.maxUploadBytes ?? config.maxUploadBytes,
     })
   );
+
+  app.use('/api/v1', operatorRouter);
+  app.use('/api/v1', adminRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

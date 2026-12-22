@@ -61,6 +61,12 @@ npm run db:migrate -w apps/api             # Tabellen anlegen bzw. aktualisieren
 npm run dev:api
 ```
 
+**Erster Admin:** Es gibt kein Standard-Konto. Zuerst normal registrieren, dann mit Zugriff auf Server bzw. Datenbank die Rolle setzen (`customer`, `operator` oder `admin`):
+
+```bash
+npm run user:role -w apps/api -- name@example.com admin
+```
+
 **Tests:** Sie brauchen eine eigene Datenbank, deren Name auf `_test` endet, weil sie alle Tabellen leeren. `TEST_DATABASE_URL` in der Shell setzen, dann `npm run test -w apps/api`.
 
 **Hinweise fürs Frontend:**

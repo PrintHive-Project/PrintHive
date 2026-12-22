@@ -275,7 +275,10 @@ describe('Eigene Aufträge', () => {
 
     const own = await request(app).get(`/api/v1/orders/${id}`).set('Cookie', owner.cookie);
     expect(own.status).toBe(200);
-    expect(own.body.data).toEqual(created.body.data);
+    expect(own.body.data).toEqual({
+      ...created.body.data,
+      history: [{ status: 'DRAFT', createdAt: expect.any(String) }],
+    });
 
     const list = await request(app).get('/api/v1/orders').set('Cookie', other.cookie);
     expect(list.body.data).toEqual([]);
