@@ -1,0 +1,14 @@
+[Unit]
+Description=PrintHive Staging: neuen Stand von main ausrollen
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# Für eine zweite Kopie der Datenbanksicherung vor Migrationen
+EnvironmentFile=-/etc/default/printhive-backup
+Environment=HOME=/root
+ExecStart=/srv/printhive-staging/deploy.sh
+TimeoutStartSec=30min
+Nice=10

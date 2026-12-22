@@ -104,6 +104,7 @@ Stand 03.12.2026. Diese Punkte weichen vom Zielbild ab und werden schrittweise a
 
 - `docker-compose.yml` startet nur `postgres`, `minio` und `adminer`. Container für Nginx, Next.js Web und Express API fehlen noch. Web und API laufen lokal per `npm run dev` bzw. `npm run dev:api`.
 - PostgreSQL (5432), MinIO (9000, Konsole 9001) und Adminer (8080) sind auf den Host gemappt, aber nur an `127.0.0.1`. Im Zielbild ist nur 443 offen. Adminer und die Konsole sind nur für die Entwicklung gedacht.
+- Staging (`infra/staging`, seit 22.12.2026) hat eigene Container: nginx-Gateway (nur `127.0.0.1:18446`, HTTPS über `tailscale serve`), Web und API in internen Netzen, Datenbank `printhive_staging`, Uploads im Dateisystem (kein MinIO). Das Diagramm zeigt weiter das Zielbild.
 - Der erste Frontend-Prototyp liegt noch im Ordner `Frontend/` und nicht in `apps/web`.
 - Die API speichert Uploads standardmäßig im Dateisystem (E10), mit `STORAGE_DRIVER=s3` im S3-Speicher. Sie prüft die Datei, bevor sie gespeichert wird.
 - MinIO ist eingestellt (`minio/minio` archiviert, Images entfernt). Stattdessen läuft der gepflegte Fork `pgsty/silo` (früher `pgsty/minio`) mit fester Version. Die API nutzt nur das S3-Protokoll.
