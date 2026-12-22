@@ -1,0 +1,23 @@
+/* Bewusst wenig Gestaltung: Das Frontend-Team ersetzt diese Datei. */
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, sans-serif; line-height: 1.5; color: #111827; background: #fff; overflow-wrap: anywhere; }
+header, main, .hint, body > .error { max-width: 48rem; margin-inline: auto; padding-inline: 1rem; }
+header { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: space-between; align-items: center; padding-block: 0.75rem; }
+nav, .row { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; }
+.brand { font-weight: 700; }
+a { color: #2563EB; }
+.hint { background: #FEF3C7; border-left: 4px solid #F59E0B; margin-block: 0; padding-block: 0.25rem; }
+main { padding-block: 0.5rem 2rem; }
+form.stack { display: flex; flex-direction: column; gap: 0.75rem; max-width: 24rem; }
+label { display: flex; flex-direction: column; gap: 0.25rem; }
+input, select, textarea, button { font: inherit; max-width: 100%; }
+input, select, textarea { padding: 0.35rem; border: 1px solid #6B7280; border-radius: 4px; background: #fff; }
+button { padding: 0.4rem 0.9rem; border: 1px solid #2563EB; border-radius: 4px; background: #2563EB; color: #fff; cursor: pointer; }
+button.secondary { background: #fff; color: #2563EB; }
+button:disabled { opacity: 0.5; cursor: default; }
+ul.list { list-style: none; padding: 0; }
+ul.list > li { border-top: 1px solid #D1D5DB; padding-block: 0.75rem; }
+dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 1rem; }
+dd { margin: 0; }
+.error { color: #B91C1C; }
+.viewer { height: 22rem; border: 1px solid #D1D5DB; }
