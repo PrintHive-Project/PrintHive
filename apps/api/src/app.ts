@@ -41,8 +41,6 @@ const checkOrigin: RequestHandler = (req, _res, next) => {
   next();
 };
 
-// Better-Auth baut aus Host, Protokoll und Pfad eine neue URL. Damit es genau den Pfad
-// sieht, den auch das Rate-Limit sieht: Pfad muss normalisiert sein, Rest kommt aus der config.
 // Nur diese Better-Auth-Routen braucht die Anwendung, alle anderen gibt es nicht
 const AUTH_ROUTES = new Set([
   '/ok',
@@ -56,6 +54,8 @@ const AUTH_ROUTES = new Set([
   '/revoke-other-sessions',
 ]);
 
+// Better-Auth baut aus Host, Protokoll und Pfad eine neue URL. Damit es genau den Pfad
+// sieht, den auch das Rate-Limit sieht: Pfad muss normalisiert sein, Rest kommt aus der config.
 const canonicalAuthRequest: RequestHandler = (req, _res, next) => {
   const api = new URL(config.apiUrl);
   const rawPath = req.originalUrl.split('?')[0];
