@@ -1,0 +1,2 @@
+# Shell-Skripte laufen auf Linux und brauchen LF
+*.sh text eol=lf

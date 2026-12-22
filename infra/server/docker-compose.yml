@@ -1,0 +1,67 @@
+# PostgreSQL 16 fuer das PrintHive-Team. Wird von setup.sh nach /srv/printhive kopiert.
+# Nicht direkt aus dem Repo starten.
+name: printhive
+
+services:
+  postgres:
+    image: ${PG_IMAGE:?PG_IMAGE fehlt, bitte setup.sh verwenden}
+    container_name: printhive-postgres
+    restart: unless-stopped
+    ports:
+      # Nur Loopback. Zugriff fuer das Team laeuft ueber "tailscale serve".
+      - "127.0.0.1:15432:5432"
+    environment:
+      POSTGRES_USER: printhive_admin
+      POSTGRES_DB: postgres
+      POSTGRES_PASSWORD_FILE: /run/secrets/pg_admin_password
+      # Passwortpflicht auch innerhalb des Containers (Socket und Netzwerk).
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256 --auth-local=scram-sha-256"
+    secrets:
+      - pg_admin_password
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    networks:
+      - net
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m
+      - /var/run/postgresql:size=1m
+    mem_limit: 1g
+    pids_limit: 200
+    shm_size: 128m
+    stop_grace_period: 1m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    healthcheck:
+      # Ueber TCP: der temporaere Server waehrend initdb hoert nur auf dem Socket.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "printhive_admin", "-d", "postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+secrets:
+  pg_admin_password:
+    file: ./secrets/pg_admin_password
+
+volumes:
+  pg_data:
+    name: printhive_pg_data
+
+networks:
+  net:
+    name: printhive_net
+    driver: bridge
