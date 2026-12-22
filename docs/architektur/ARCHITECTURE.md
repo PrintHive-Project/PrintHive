@@ -19,7 +19,7 @@ PrintHive ist eine Web-Plattform für 3D-Druckaufträge. Kunden laden ein 3D-Mod
 
 | Schicht | Komponente | Technik | Container | Port (intern) | Aufgabe |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| Client | Browser-Client | Next.js 14, React, Three.js (react-three-fiber) | - | - | Oberfläche für Kunde, Betreiber und Admin. STL-Vorschau sofort lokal (STLLoader) |
+| Client | Browser-Client | Next.js 16, React, Three.js (react-three-fiber) | - | - | Oberfläche für Kunde, Betreiber und Admin. STL-Vorschau sofort lokal (STLLoader) |
 | Eingang | Nginx | Reverse Proxy | ja | 443 | Einziger Eingang von außen, HTTPS, verteilt Anfragen an die Container |
 | Logik | Next.js Web | `apps/web` | ja | 3000 | Liefert die Seiten an den Browser aus |
 | Logik | Express API | `apps/api`, Node.js 24, TypeScript | ja | 5000 | Login und Benutzer, Modell-Upload, Mesh-Prüfung, Aufträge und Status, Download-Links |
@@ -91,7 +91,7 @@ Jede Verbindung ist ein Pfeilpaar aus Anfrage und Antwort.
 
 Das Projekt ist als npm-Monorepo aufgebaut:
 
-- `apps/web`: Frontend (Next.js 14 App Router, Three.js, React Three Fiber, Tailwind CSS)
+- `apps/web`: Frontend (Next.js 16 App Router, Three.js, React Three Fiber, Tailwind CSS)
 - `apps/api`: Backend REST-API (Node.js, Express, TypeScript, Better-Auth, Drizzle ORM für PostgreSQL, AWS S3 SDK für MinIO)
 - `packages/shared-types`: gemeinsame Typdefinitionen und Datenverträge (User, Order, BoundingBox, MeshAnalysisResult)
 - `packages/test-assets`: kleine, versionierte Kalibrierobjekte (< 500 KB) für Unit- und Integrationstests

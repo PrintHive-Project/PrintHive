@@ -1,2 +1,7 @@
+# Zeilenenden im Repo und im Arbeitsverzeichnis immer LF
+* text=auto eol=lf
 # Shell-Skripte laufen auf Linux und brauchen LF
 *.sh text eol=lf
+# Binärdateien nie umwandeln
+*.png binary
+*.stl binary
