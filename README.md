@@ -27,7 +27,10 @@ cp .env.example .env
 # 4. Lokale Infrastruktur starten (PostgreSQL, MinIO, Adminer)
 npm run docker:up
 
-# 5. Entwicklungs-Server starten
+# 5. Gemeinsame Typen bauen (einmalig und nach Typ-Änderungen)
+npm run build -w packages/shared-types
+
+# 6. Entwicklungs-Server starten
 # Frontend (Next.js 16 & Three.js):
 npm run dev
 
@@ -51,6 +54,7 @@ Die API liest die `.env` im Repo-Root. `DATABASE_URL` und `BETTER_AUTH_SECRET` s
 | `TRUST_PROXY` | nein | `0` | Anzahl der Proxys davor (hinter Nginx: `1`, sonst teilen sich alle ein Rate-Limit) |
 | `UPLOAD_DIR` | nein | `storage/` im Repo | Ablage der hochgeladenen Dateien |
 | `MAX_UPLOAD_MB` | nein | `100` | größte erlaubte Datei |
+| `MIN_FREE_DISK_GB` | nein | `5` | freie Reserve auf dem Datenträger von `UPLOAD_DIR`; darunter werden Uploads mit 507 `STORAGE_FULL` abgelehnt (`0` = aus) |
 | `BUILD_VOLUME_MM` | nein | `220x220x250` | Bauraum des Druckers |
 | `STORAGE_DRIVER` | nein | `filesystem` | Speicher für Uploads: `filesystem` oder `s3` |
 | `S3_ENDPOINT` | bei `s3` | - | Adresse des S3-Speichers, z. B. `http://localhost:9000` |
@@ -68,6 +72,8 @@ npm run db:migrate -w apps/api             # Tabellen anlegen bzw. aktualisieren
 npm run dev:api
 ```
 
+**Grenzen beim Upload:** Ist die Plattenreserve unterschritten, antwortet die API mit 507 `STORAGE_FULL`. Warten schon 10 Modelle auf die Prüfung, kommt 503 `BUSY` mit `Retry-After`. Beim Start entfernt die API Temp-Dateien unter `UPLOAD_DIR/tmp`, die älter als eine Stunde sind.
+
 **Erster Admin:** Es gibt kein Standard-Konto. Zuerst normal registrieren, dann mit Zugriff auf Server bzw. Datenbank die Rolle setzen (`customer`, `operator` oder `admin`):
 
 ```bash
@@ -79,7 +85,8 @@ npm run user:role -w apps/api -- name@example.com admin
 **Tests:** Sie brauchen eine eigene Datenbank, deren Name auf `_test` endet, weil sie alle Tabellen leeren. `TEST_DATABASE_URL` in der Shell setzen, dann `npm run test -w apps/api`.
 
 **Hinweise fürs Frontend:**
-- Login und Registrierung liegen unter `/api/v1/auth/...` (`sign-up/email`, `sign-in/email`, `sign-out`, `get-session`) und antworten im Better-Auth-Format (bei Fehlern `{ code, message }`), nicht als `ApiResponse`. Ausnahme sind Fehler, die schon vorher entstehen (z. B. Rate-Limit, fremde Herkunft).
+- Login und Registrierung liegen unter `/api/v1/auth/...` (`sign-up/email`, `sign-in/email`, `sign-out`, `get-session`, `update-user`, `change-password`, `list-sessions`, `revoke-other-sessions`, alle anderen Better-Auth-Routen sind gesperrt und liefern 404) und antworten im Better-Auth-Format (bei Fehlern `{ code, message }`), nicht als `ApiResponse`. Ausnahme sind Fehler, die schon vorher entstehen (z. B. Rate-Limit, fremde Herkunft).
+- Der Name braucht bei der Registrierung und beim Ändern 1 bis 100 Zeichen (400 `INVALID_NAME`). Ein Passwortwechsel beendet alle anderen Sitzungen.
 - Alle anderen Routen antworten als `ApiResponse<T>`.
 - `fetch` immer mit `credentials: 'include'`, sonst fehlt das Session-Cookie.
 - Clients ohne Browser (curl, Skripte) müssen bei schreibenden Anfragen den Header `Origin` mit einer erlaubten Adresse mitsenden.

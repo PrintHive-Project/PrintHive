@@ -1,0 +1,10 @@
+[Unit]
+Description=PrintHive: taegliche Datenbanksicherung
+
+[Timer]
+OnCalendar=*-*-* 22:10:00
+# Verpasste Laeufe (Server war aus) nach dem Einschalten nachholen.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

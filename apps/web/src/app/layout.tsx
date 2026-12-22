@@ -1,21 +1,17 @@
 import type { Metadata } from 'next';
-import React from 'react';
+import type { ReactNode } from 'react';
+import './globals.css';
 
 export const metadata: Metadata = {
   title: 'PrintHive - On-Demand 3D-Druck Plattform',
-  description: 'Automatische Modellpruefung und Auftragsverwaltung fuer 3D-Druck',
+  description: 'Automatische Modellprüfung und Auftragsverwaltung für 3D-Druck',
+  icons: { icon: 'data:,' }, // noch kein Favicon, sonst 404 in der Konsole
 };
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="de">
-      <body style={{ margin: 0, fontFamily: 'system-ui, sans-serif' }}>
-        {children}
-      </body>
+      <body>{children}</body>
     </html>
   );
 }

@@ -1,4 +1,4 @@
-import { mkdir, rm } from 'node:fs/promises';
+import { mkdir, rm, statfs } from 'node:fs/promises';
 import path from 'node:path';
 import { Router, type Request, type RequestHandler } from 'express';
 import { rateLimit } from 'express-rate-limit';
@@ -16,6 +16,7 @@ export interface OrdersOptions {
   storage: FileStorage;
   uploadLimit: number; // Uploads pro Benutzer und Stunde
   maxUploadBytes: number;
+  minFreeDiskBytes: number;
 }
 
 // Grenzen und Kopfzeilen von multipart, die nicht zur Datei zaehlen
@@ -106,6 +107,11 @@ export function createOrdersRouter(options: OrdersOptions): Router {
       next(tooLarge());
       return;
     }
+    // express.json() hat einen JSON-Body schon gelesen, die Anfrage bliebe sonst haengen
+    if (!req.is('multipart/form-data')) {
+      next(new HttpError(400, 'FILE_MISSING', 'Es wurde keine Datei hochgeladen.'));
+      return;
+    }
     // Schon abgebrochen: multer wuerde das nicht mehr merken und nicht aufraeumen
     if (req.aborted || req.destroyed) return;
     receive(req, res, (error: unknown) => {
@@ -113,10 +119,21 @@ export function createOrdersRouter(options: OrdersOptions): Router {
     });
   };
 
+  // Vor dem Empfang pruefen: auf dem Datentraeger laufen auch andere Dienste
+  const requireFreeSpace: RequestHandler = asyncHandler(async (_req, _res, next) => {
+    await mkdir(tempDir, { recursive: true });
+    const { bavail, bsize } = await statfs(tempDir);
+    if (bavail * bsize < options.minFreeDiskBytes) {
+      throw new HttpError(507, 'STORAGE_FULL', 'Der Speicher ist voll. Bitte melde dich beim Betreiber.');
+    }
+    next();
+  });
+
   router.post(
     '/orders/upload',
     requireAuth,
     uploadLimiter,
+    requireFreeSpace,
     receiveFile,
     asyncHandler(async (req, res) => {
       const file = req.file;

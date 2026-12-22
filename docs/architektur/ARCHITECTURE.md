@@ -57,7 +57,7 @@ Jede Verbindung ist ein Pfeilpaar aus Anfrage und Antwort.
 | Methode und Pfad | Anmeldung | Zweck |
 | :--- | :--- | :--- |
 | `GET /api/v1/health` | nein | API und Datenbank erreichbar |
-| `/api/v1/auth/*` | teils | Registrieren, Anmelden, Abmelden, Sitzung (Better-Auth) |
+| `/api/v1/auth/*` | teils | Nur Registrieren, Anmelden, Abmelden, Sitzungen, Name und Passwort ändern (Better-Auth), alles andere 404 |
 | `GET /api/v1/me` | ja | eigener Benutzer |
 | `POST /api/v1/orders/upload` | ja | STL oder OBJ hochladen, prüfen, Entwurf anlegen |
 | `GET /api/v1/orders` | ja | eigene Aufträge (neueste zuerst, höchstens 100) |
@@ -107,6 +107,7 @@ Stand 03.12.2026. Diese Punkte weichen vom Zielbild ab und werden schrittweise a
 - Der erste Frontend-Prototyp liegt noch im Ordner `Frontend/` und nicht in `apps/web`.
 - Die API speichert Uploads standardmäßig im Dateisystem (E10), mit `STORAGE_DRIVER=s3` im S3-Speicher. Sie prüft die Datei, bevor sie gespeichert wird.
 - MinIO ist eingestellt (`minio/minio` archiviert, Images entfernt). Stattdessen läuft der gepflegte Fork `pgsty/silo` (früher `pgsty/minio`) mit fester Version. Die API nutzt nur das S3-Protokoll.
+- Uploads werden abgelehnt, wenn der Datenträger weniger als `MIN_FREE_DISK_GB` frei hat (507 `STORAGE_FULL`) oder schon 10 Prüfungen warten (503 `BUSY`).
 - Die Wandstärke wird nur als Hinweis an einer Stichprobe geprüft (höchstens 2000 Dreiecke, 2 s), nie als Fehler gewertet.
 
 ## Pflege dieser Datei

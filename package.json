@@ -37,5 +37,10 @@
     "typescript-eslint": "8.77.0",
     "eslint-config-next": "16.5.1",
     "globals": "16.4.0"
+  },
+  "overrides": {
+    "@esbuild-kit/core-utils": {
+      "esbuild": "0.28.2"
+    }
   }
 }
