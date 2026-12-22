@@ -120,6 +120,42 @@ describe('Dichtheit, Volumen und Eckpunkte', () => {
   });
 });
 
+describe('Volumen null', () => {
+  type Corner = Triangle[number];
+  // Vier Ecken in einer (schraegen) Ebene, als float32 nicht ganz exakt
+  const [a, b, c, d]: Corner[] = [[0.1, 0.2, 0.3], [30.7, 3.1, 7.9], [33.2, 24.6, 19.1], [2.6, 21.7, 11.5]];
+
+  it.each([
+    ['deckungsgleich, gegenläufig', [[a, b, c], [a, c, b]]],
+    ['liegend', [[[0, 0, 0], [10, 0, 0], [0, 10, 0]], [[0, 0, 0], [0, 10, 0], [10, 0, 0]]]],
+    ['schräg, andere Diagonale', [[a, b, c], [a, c, d], [b, a, d], [b, d, c]]],
+    ['gleich gerichtet', [[a, b, c], [a, b, c]]],
+  ] as [string, Triangle[]][])('lehnt ab: %s', (_name, shape) => {
+    const report = check(shape);
+    expect(report).toMatchObject({ checkStatus: 'FAILED', isWatertight: true });
+    expect(report.warnings[0]).toBe('Das Modell hat kein Volumen.');
+    expect(report.warnings.join()).not.toContain('umgestülpt');
+  });
+
+  it('lässt dünne echte Körper durch, auch schräg', () => {
+    const tilt = (shape: Triangle[]): Triangle[] =>
+      shape.map(
+        (triangle) =>
+          triangle.map(([x, y, z]) => [x * 0.8 - z * 0.6, y, x * 0.6 + z * 0.8]) as Triangle,
+      );
+    for (const shape of [box(50, 50, 0.2), box(200, 200, 0.2), tilt(box(100, 100, 0.2))]) {
+      expect(check(shape).checkStatus).toBe('PASSED');
+    }
+  });
+
+  it('hält einen halb umgedrehten Würfel nicht für volumenlos', () => {
+    const cube = box(20, 20, 20);
+    // Je Achse eine Seite gedreht: die Tetraedersumme wird 0
+    const mixed = cube.map((t, i) => (Math.floor(i / 2) % 2 === 0 ? t : flip([t])[0]));
+    expect(check(mixed)).toMatchObject({ checkStatus: 'PASSED', isWatertight: true });
+  });
+});
+
 describe('Bauraum', () => {
   it('erlaubt jede achsparallele Lage und warnt beim Drehen', () => {
     const report = check(box(250, 10, 10));
