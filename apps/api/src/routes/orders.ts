@@ -19,8 +19,16 @@ export interface OrdersOptions {
   minFreeDiskBytes: number;
 }
 
+interface UploadSlot {
+  checking: boolean;
+  take: () => void;
+  free: () => void;
+}
+
 // Grenzen und Kopfzeilen von multipart, die nicht zur Datei zaehlen
 const MULTIPART_OVERHEAD = 64 * 1024;
+// Damit niemand allein die Prüf-Warteschlange füllt
+const MAX_PARALLEL_UPLOADS = 3;
 const MAX_NAME_LENGTH = 255;
 
 export function currentUser(req: Request): AuthUser {
@@ -119,6 +127,46 @@ export function createOrdersRouter(options: OrdersOptions): Router {
     });
   };
 
+  const running = new Map<string, number>();
+  const limitParallel: RequestHandler = (req, res, next) => {
+    const userId = currentUser(req).id;
+    if ((running.get(userId) ?? 0) >= MAX_PARALLEL_UPLOADS) {
+      next(
+        new HttpError(
+          429,
+          'RATE_LIMITED',
+          'Du lädst schon mehrere Dateien hoch. Bitte warte, bis eine fertig ist.',
+          undefined,
+          30
+        )
+      );
+      return;
+    }
+    let held = false;
+    const slot: UploadSlot = {
+      checking: false,
+      take: () => {
+        if (held) return;
+        held = true;
+        running.set(userId, (running.get(userId) ?? 0) + 1);
+      },
+      free: () => {
+        if (!held) return;
+        held = false;
+        const rest = (running.get(userId) ?? 1) - 1;
+        if (rest > 0) running.set(userId, rest);
+        else running.delete(userId);
+      },
+    };
+    slot.take();
+    res.locals.uploadSlot = slot;
+    // Nach Abbruch oder Fehler. Läuft die Prüfung schon, bleibt der Platz bis zu ihrem Ende
+    res.once('close', () => {
+      if (!slot.checking) slot.free();
+    });
+    next();
+  };
+
   // Vor dem Empfang pruefen: auf dem Datentraeger laufen auch andere Dienste
   const requireFreeSpace: RequestHandler = asyncHandler(async (_req, _res, next) => {
     await mkdir(tempDir, { recursive: true });
@@ -132,6 +180,7 @@ export function createOrdersRouter(options: OrdersOptions): Router {
   router.post(
     '/orders/upload',
     requireAuth,
+    limitParallel,
     uploadLimiter,
     requireFreeSpace,
     receiveFile,
@@ -140,6 +189,10 @@ export function createOrdersRouter(options: OrdersOptions): Router {
       if (!file) {
         throw new HttpError(400, 'FILE_MISSING', 'Es wurde keine Datei hochgeladen.');
       }
+      const slot = res.locals.uploadSlot as UploadSlot;
+      slot.checking = true;
+      // Falls die Verbindung schon zu war, zählt die Prüfung trotzdem
+      slot.take();
       try {
         const order = await createOrder(storage, {
           userId: currentUser(req).id,
@@ -149,6 +202,7 @@ export function createOrdersRouter(options: OrdersOptions): Router {
         });
         sendData<OrderDto>(res, order, 201);
       } finally {
+        slot.free();
         await rm(file.path, { force: true });
       }
     })

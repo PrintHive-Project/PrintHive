@@ -5,7 +5,8 @@ import { MeshFormatError } from './errors';
 import type { BuildVolume, MeshFormat, MeshReport, WorkerInput, WorkerOutput } from './types';
 
 const MAX_WORKERS = 2;
-const MAX_WAITING = 10;
+// Eine Klasse lädt gleichzeitig hoch; höchstens 40 x 100 MB, unter der Plattenreserve
+const MAX_WAITING = 40;
 let activeWorkers = 0;
 const waitQueue: Array<() => void> = [];
 
