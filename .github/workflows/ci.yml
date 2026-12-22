@@ -47,13 +47,40 @@ jobs:
       - name: Typecheck Shared Types
         run: npm run typecheck --workspace=packages/shared-types
 
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck Web
+        run: npm run typecheck --workspace=apps/web
+
+      - name: Build Web
+        run: npm run build --workspace=apps/web
+
       - name: Typecheck Backend API
         run: npm run typecheck --workspace=apps/api
 
       - name: Build Backend API
         run: npm run build -w apps/api
 
+      # MinIO ist eingestellt, silo (frueher pgsty/minio) ist der gepflegte Fork mit S3-Protokoll
+      - name: Start S3 Storage
+        run: |
+          docker run -d --name s3 -p 127.0.0.1:9000:9000 \
+            -e MINIO_ROOT_USER=ci-access-key -e MINIO_ROOT_PASSWORD=ci-secret-key-only \
+            pgsty/silo:RELEASE.2026-12-16T00-00-00Z@sha256:e4c99e238f95c277084ff4ea3d1767cda5cd53739d1405d86f5bb6cfa5022d8f \
+            server /data
+          for i in $(seq 1 60); do
+            curl -fsS http://127.0.0.1:9000/minio/health/live && exit 0
+            sleep 1
+          done
+          docker logs s3
+          exit 1
+
+      # Ohne TEST_S3_ENDPOINT schlagen die Tests in der CI fehl, statt uebersprungen zu werden
       - name: Run Tests
         run: npm run test --workspaces --if-present
         env:
           TEST_DATABASE_URL: postgres://postgres:ci-only-password@127.0.0.1:5432/printhive_test
+          TEST_S3_ENDPOINT: http://127.0.0.1:9000
+          TEST_S3_ACCESS_KEY: ci-access-key
+          TEST_S3_SECRET_KEY: ci-secret-key-only

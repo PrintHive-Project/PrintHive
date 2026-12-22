@@ -9,7 +9,7 @@ import { MeshFormatError, analyzeMeshInWorker, type MeshFormat, type MeshReport 
 import type { FileStorage } from './storage';
 
 const LIST_LIMIT = 100;
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 type OrderRow = typeof orders.$inferSelect;
 type MeshRow = typeof meshResults.$inferSelect;

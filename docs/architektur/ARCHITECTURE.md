@@ -19,7 +19,7 @@ PrintHive ist eine Web-Plattform für 3D-Druckaufträge. Kunden laden ein 3D-Mod
 
 | Schicht | Komponente | Technik | Container | Port (intern) | Aufgabe |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| Client | Browser-Client | Next.js 14, React, Three.js (react-three-fiber) | - | - | Oberfläche für Kunde, Betreiber und Admin. STL-Vorschau sofort lokal (STLLoader) |
+| Client | Browser-Client | Next.js 16, React, Three.js (react-three-fiber) | - | - | Oberfläche für Kunde, Betreiber und Admin. STL-Vorschau sofort lokal (STLLoader) |
 | Eingang | Nginx | Reverse Proxy | ja | 443 | Einziger Eingang von außen, HTTPS, verteilt Anfragen an die Container |
 | Logik | Next.js Web | `apps/web` | ja | 3000 | Liefert die Seiten an den Browser aus |
 | Logik | Express API | `apps/api`, Node.js 24, TypeScript | ja | 5000 | Login und Benutzer, Modell-Upload, Mesh-Prüfung, Aufträge und Status, Download-Links |
@@ -62,6 +62,8 @@ Jede Verbindung ist ein Pfeilpaar aus Anfrage und Antwort.
 | `POST /api/v1/orders/upload` | ja | STL oder OBJ hochladen, prüfen, Entwurf anlegen |
 | `GET /api/v1/orders` | ja | eigene Aufträge (neueste zuerst, höchstens 100) |
 | `GET /api/v1/orders/:id` | ja | ein eigener Auftrag |
+| `GET /api/v1/orders/:id/download` | ja | Download-Link, 5 Minuten gültig (Eigentümer; Betreiber und Admin außer fremde Entwürfe) |
+| `GET /api/v1/files/:key` | signierter Link | Datei ausliefern, nur beim Speicher im Dateisystem |
 
 ## Legende zum Diagramm
 
@@ -86,7 +88,7 @@ Jede Verbindung ist ein Pfeilpaar aus Anfrage und Antwort.
 
 Das Projekt ist als npm-Monorepo aufgebaut:
 
-- `apps/web`: Frontend (Next.js 14 App Router, Three.js, React Three Fiber, Tailwind CSS)
+- `apps/web`: Frontend (Next.js 16 App Router, Three.js, React Three Fiber, Tailwind CSS)
 - `apps/api`: Backend REST-API (Node.js, Express, TypeScript, Better-Auth, Drizzle ORM für PostgreSQL, AWS S3 SDK für MinIO)
 - `packages/shared-types`: gemeinsame Typdefinitionen und Datenverträge (User, Order, BoundingBox, MeshAnalysisResult)
 - `packages/test-assets`: kleine, versionierte Kalibrierobjekte (< 500 KB) für Unit- und Integrationstests
@@ -96,9 +98,10 @@ Das Projekt ist als npm-Monorepo aufgebaut:
 Stand 03.12.2026. Diese Punkte weichen vom Zielbild ab und werden schrittweise angeglichen:
 
 - `docker-compose.yml` startet nur `postgres`, `minio` und `adminer`. Container für Nginx, Next.js Web und Express API fehlen noch. Web und API laufen lokal per `npm run dev` bzw. `npm run dev:api`.
-- PostgreSQL (5432), MinIO (9000, Konsole 9001) und Adminer (8080) sind auf den Host gemappt, also von außen erreichbar. Im Zielbild ist nur 443 offen. Adminer und die MinIO-Konsole sind nur für die Entwicklung gedacht.
+- PostgreSQL (5432), MinIO (9000, Konsole 9001) und Adminer (8080) sind auf den Host gemappt, aber nur an `127.0.0.1`. Im Zielbild ist nur 443 offen. Adminer und die Konsole sind nur für die Entwicklung gedacht.
 - Der erste Frontend-Prototyp liegt noch im Ordner `Frontend/` und nicht in `apps/web`.
-- Die API speichert Uploads vorerst im Dateisystem statt in MinIO (E10). Sie prüft die Datei, bevor sie gespeichert wird.
+- Die API speichert Uploads standardmäßig im Dateisystem (E10), mit `STORAGE_DRIVER=s3` im S3-Speicher. Sie prüft die Datei, bevor sie gespeichert wird.
+- MinIO ist eingestellt (`minio/minio` archiviert, Images entfernt). Stattdessen läuft der gepflegte Fork `pgsty/silo` (früher `pgsty/minio`) mit fester Version. Die API nutzt nur das S3-Protokoll.
 - Die Wandstärke wird nur als Hinweis an einer Stichprobe geprüft (höchstens 2000 Dreiecke, 2 s), nie als Fehler gewertet.
 
 ## Pflege dieser Datei

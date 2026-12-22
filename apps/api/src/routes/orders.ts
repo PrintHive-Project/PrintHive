@@ -8,9 +8,10 @@ import { requireAuth, type AuthUser } from '../auth/middleware';
 import { config } from '../config';
 import { HttpError, asyncHandler, errorBody, sendData } from '../http';
 import { createOrder, getOrder, listOrders } from '../services/orders';
-import { createFileSystemStorage } from '../services/storage';
+import type { FileStorage } from '../services/storage';
 
 export interface OrdersOptions {
+  storage: FileStorage;
   uploadLimit: number; // Uploads pro Benutzer und Stunde
   maxUploadBytes: number;
 }
@@ -19,7 +20,7 @@ export interface OrdersOptions {
 const MULTIPART_OVERHEAD = 64 * 1024;
 const MAX_NAME_LENGTH = 255;
 
-function currentUser(req: Request): AuthUser {
+export function currentUser(req: Request): AuthUser {
   if (!req.user) {
     throw new HttpError(401, 'UNAUTHENTICATED', 'Bitte melde dich an.');
   }
@@ -63,7 +64,7 @@ function uploadError(error: unknown): unknown {
 
 export function createOrdersRouter(options: OrdersOptions): Router {
   const router = Router();
-  const storage = createFileSystemStorage(config.uploadDir);
+  const { storage } = options;
   const tempDir = path.join(config.uploadDir, 'tmp');
 
   const receive = multer({
