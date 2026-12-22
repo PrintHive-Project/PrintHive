@@ -1,0 +1,27 @@
+[Unit]
+Description=PrintHive: Datenbank sichern
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+# Optional: SECOND_TARGET=<Ordner auf einem anderen Laufwerk>
+EnvironmentFile=-/etc/default/printhive-backup
+Environment=DOCKER_CONFIG=/tmp
+ExecStart=/srv/printhive/backup.sh
+TimeoutStartSec=30min
+Nice=10
+IOSchedulingClass=idle
+NoNewPrivileges=true
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+# /mnt fuer die zweite Kopie
+ReadWritePaths=/srv/printhive/backups -/mnt
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_UNIX
+RestrictSUIDSGID=true
+LockPersonality=true
