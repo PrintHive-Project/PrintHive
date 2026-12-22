@@ -158,6 +158,50 @@ async function tempFiles(): Promise<number> {
 }
 
 describe('gleichzeitige Uploads', () => {
+  it('gibt den Platz bei frühen Absagen sofort frei, auch wenn der Body nie fertig wird', async () => {
+    const small = createApp({ signUpLimit: 1000, uploadLimit: 1000, maxUploadBytes: 1000 });
+    const server = small.listen(0);
+    const { port } = server.address() as AddressInfo;
+    const { cookie } = await signUp(small);
+    const held: http.ClientRequest[] = [];
+    // Content-Length über der Grenze, gesendet wird nur der Anfang
+    const tooLargeStatus = () =>
+      new Promise<number>((resolve, reject) => {
+        const req = http.request({
+          port,
+          method: 'POST',
+          path: '/api/v1/orders/upload',
+          headers: {
+            origin: ORIGIN,
+            cookie,
+            'content-type': `multipart/form-data; boundary=${BOUNDARY}`,
+            'content-length': 1_000_000,
+          },
+        });
+        held.push(req);
+        req.on('response', (res) => {
+          res.resume();
+          resolve(res.statusCode ?? 0);
+        });
+        req.on('error', reject);
+        req.write(HEAD);
+      });
+    try {
+      for (let i = 0; i < 3; i += 1) expect(await tooLargeStatus()).toBe(413);
+      const fourth = await request(server)
+        .post('/api/v1/orders/upload')
+        .set('Origin', ORIGIN)
+        .set('Cookie', cookie)
+        .attach('file', Buffer.from('kein Modell'), 'kaputt.stl')
+        .timeout(20_000);
+      expect(fourth.status).toBe(422);
+    } finally {
+      held.forEach((req) => req.destroy());
+      server.closeAllConnections();
+      server.close();
+    }
+  }, 60_000);
+
   it('erlaubt 3 je Benutzer und gibt Plätze nach Abbruch und Fehler frei', async () => {
     const server = app.listen(0);
     const { port } = server.address() as AddressInfo;

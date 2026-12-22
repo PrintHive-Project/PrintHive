@@ -1,6 +1,6 @@
 import { mkdir, rm, statfs } from 'node:fs/promises';
 import path from 'node:path';
-import { Router, type Request, type RequestHandler } from 'express';
+import { Router, type ErrorRequestHandler, type Request, type RequestHandler } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import multer from 'multer';
 import type { OrderDetailDto, OrderDto } from '@printhive/shared-types';
@@ -205,7 +205,12 @@ export function createOrdersRouter(options: OrdersOptions): Router {
         slot.free();
         await rm(file.path, { force: true });
       }
-    })
+    }),
+    // Frühe Absagen: close kommt erst, wenn der Client fertig gesendet hat
+    ((error, _req, res, next) => {
+      (res.locals.uploadSlot as UploadSlot | undefined)?.free();
+      next(error);
+    }) satisfies ErrorRequestHandler
   );
 
   router.get(
