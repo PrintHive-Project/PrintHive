@@ -1,3 +1,4 @@
+import path from 'node:path';
 import type { NextConfig } from 'next';
 
 // Skript-Regeln (mit Nonces) und HSTS kommen mit Nginx (#32)
@@ -15,6 +16,11 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   headers: async () => [{ source: '/:path*', headers: securityHeaders }],
+  // Nur für das Docker-Bild: eigener Server (server.js) samt Paketen aus dem Monorepo
+  ...(process.env.NEXT_OUTPUT === 'standalone' && {
+    output: 'standalone',
+    outputFileTracingRoot: path.join(__dirname, '../..'),
+  }),
 };
 
 export default nextConfig;
