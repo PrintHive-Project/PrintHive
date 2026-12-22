@@ -93,6 +93,10 @@ npm run user:role -w apps/api -- name@example.com admin
 
 ---
 
+**Staging:** Jeder Stand von `main` mit grüner CI läuft automatisch auf dem Team-Server, erreichbar über Tailscale. Einrichten und Betrieb: [infra/staging/README.md](infra/staging/README.md).
+
+---
+
 ## 2. Ports & Lokale Dienste
 
 | Dienst | URL / Port | Beschreibung | Standard-Zugangsdaten |
