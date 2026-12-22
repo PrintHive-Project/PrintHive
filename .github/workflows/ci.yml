@@ -2,23 +2,39 @@ name: PrintHive CI Pipeline
 
 on:
   push:
-    branches: [main, develop]
+    branches: [main]
   pull_request:
-    branches: [main, develop]
+    branches: [main]
 
 jobs:
   validate:
     name: Lint, Typecheck & Test
     runs-on: ubuntu-latest
 
+    # Wegwerf-Datenbank nur fuer diesen Lauf, das Passwort ist kein Geheimnis
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: printhive_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d printhive_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
 
-      - name: Setup Node.js v20
+      - name: Setup Node.js v24
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
           cache: 'npm'
 
       - name: Install Dependencies
@@ -34,5 +50,10 @@ jobs:
       - name: Typecheck Backend API
         run: npm run typecheck --workspace=apps/api
 
+      - name: Build Backend API
+        run: npm run build -w apps/api
+
       - name: Run Tests
         run: npm run test --workspaces --if-present
+        env:
+          TEST_DATABASE_URL: postgres://postgres:ci-only-password@127.0.0.1:5432/printhive_test

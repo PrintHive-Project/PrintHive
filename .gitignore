@@ -36,7 +36,7 @@ out/
 
 # Local Storage & Uploads
 uploads/
-storage/
+/storage/
 temp/
 *.log
 

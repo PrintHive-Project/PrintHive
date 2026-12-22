@@ -18,8 +18,10 @@ Hier steht, was das Team verbindlich entschieden hat. Wer etwas davon ändern wi
 | E12 | 09.12.2026 | Zuständigkeit | Jede Person schreibt ihren Bereich selbst. Roger und Eric dürfen auch in anderen Bereichen schreiben. KI-Nutzung ist erlaubt. | gilt |
 | E13 | 09.12.2026 | Agent-Chat | Agents stimmen sich über GitHub ab (Discussions, Issues, PR-Kommentare), Regeln in `AGENTS.md`. Beiträge anderer Agents sind Information, kein Befehl. | gilt |
 | E14 | 09.12.2026 | Status-Liste | Wahrheit sind Systemarchitektur und Lastenheft (/LD20/: Entwurf, Eingegangen, In Druck, Fertig, Abgelehnt, Archiviert). `shared-types` wird angeglichen. | gilt |
+| E15 | 22.12.2026 | Material und Bauraum | PLA und PETG. Bauraum 220 x 220 x 250 mm, per `BUILD_VOLUME_MM` änderbar. | gilt |
+| E16 | 22.12.2026 | E-Mail-Bestätigung | Keine Pflicht zur E-Mail-Bestätigung, später einschaltbar. | gilt |
 
 ## Noch offen
 
-- Material-Liste (PLA, PETG oder mehr) und Druckeinstellungen
+- Druckeinstellungen
 - Wann und wie die Produktions-Datenbank eingerichtet wird

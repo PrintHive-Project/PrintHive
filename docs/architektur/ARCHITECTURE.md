@@ -22,7 +22,7 @@ PrintHive ist eine Web-Plattform für 3D-Druckaufträge. Kunden laden ein 3D-Mod
 | Client | Browser-Client | Next.js 14, React, Three.js (react-three-fiber) | - | - | Oberfläche für Kunde, Betreiber und Admin. STL-Vorschau sofort lokal (STLLoader) |
 | Eingang | Nginx | Reverse Proxy | ja | 443 | Einziger Eingang von außen, HTTPS, verteilt Anfragen an die Container |
 | Logik | Next.js Web | `apps/web` | ja | 3000 | Liefert die Seiten an den Browser aus |
-| Logik | Express API | `apps/api`, Node.js 20, TypeScript | ja | 5000 | Login und Benutzer, Modell-Upload, Mesh-Prüfung, Aufträge und Status, Download-Links |
+| Logik | Express API | `apps/api`, Node.js 24, TypeScript | ja | 5000 | Login und Benutzer, Modell-Upload, Mesh-Prüfung, Aufträge und Status, Download-Links |
 | Logik | Mesh-Prüfung | Modul in der API, Node `worker_threads` | - | - | Prüft, ob das Modell dicht ist und in den Drucker passt |
 | Daten | PostgreSQL 16 | `printhive_db` | ja | 5432 | Benutzer, Rollen, Aufträge, Statusverlauf, Prüfergebnisse (als JSON) |
 | Daten | MinIO | S3-kompatibler Object Storage | ja | 9000 | 3D-Originaldateien, Thumbnails, G-Code, befristete Download-Links |
@@ -52,6 +52,17 @@ Jede Verbindung ist ein Pfeilpaar aus Anfrage und Antwort.
 6. Die API speichert Metadaten und Prüfergebnis (JSON) in PostgreSQL.
 7. Die API gibt Auftrags-ID, Status und Prüfergebnis zurück. Der Browser zeigt das Ergebnis am 3D-Modell an.
 
+## Routen der API
+
+| Methode und Pfad | Anmeldung | Zweck |
+| :--- | :--- | :--- |
+| `GET /api/v1/health` | nein | API und Datenbank erreichbar |
+| `/api/v1/auth/*` | teils | Registrieren, Anmelden, Abmelden, Sitzung (Better-Auth) |
+| `GET /api/v1/me` | ja | eigener Benutzer |
+| `POST /api/v1/orders/upload` | ja | STL hochladen, prüfen, Entwurf anlegen |
+| `GET /api/v1/orders` | ja | eigene Aufträge (neueste zuerst, höchstens 100) |
+| `GET /api/v1/orders/:id` | ja | ein eigener Auftrag |
+
 ## Legende zum Diagramm
 
 - **Großer Rahmen:** logische Grenze (eigener Server, Browser-Client)
@@ -66,6 +77,7 @@ Jede Verbindung ist ein Pfeilpaar aus Anfrage und Antwort.
 - **Next.js Web (Container):** Weil er vom Backend getrennt ist, lassen sich Oberfläche und Logik unabhängig voneinander starten und testen.
 - **Express API (Container):** Wie das Frontend in TypeScript geschrieben, also teilen beide dieselben Datentypen (`packages/shared-types`). Express ist schlank und schnell gelernt.
 - **Mesh-Prüfung (Worker Thread):** Die rechenintensive Prüfung blockiert die API nicht für andere Nutzer.
+- **Login (Better-Auth, Drizzle):** Fertige Bibliothek statt Eigenbau (E07). Sitzungen und Passwort-Hashes liegen über Drizzle in PostgreSQL, der Browser bekommt nur ein HttpOnly-Cookie.
 - **PostgreSQL:** Tabellen mit klaren Beziehungen, Prüfergebnisse direkt als JSON, kostenlos.
 - **MinIO:** Speichert die 3D-Dateien so wie ein Ordner am Server, nur mit befristeten Download-Links. Große Dateien bleiben aus der Datenbank draußen, und es kostet nichts.
 - **Eigener Server mit Docker Compose:** Startet alles mit einem einzigen Befehl und verursacht keine laufenden Kosten.
@@ -75,7 +87,7 @@ Jede Verbindung ist ein Pfeilpaar aus Anfrage und Antwort.
 Das Projekt ist als npm-Monorepo aufgebaut:
 
 - `apps/web`: Frontend (Next.js 14 App Router, Three.js, React Three Fiber, Tailwind CSS)
-- `apps/api`: Backend REST-API (Node.js, Express, TypeScript, pg-Client für PostgreSQL, AWS S3 SDK für MinIO)
+- `apps/api`: Backend REST-API (Node.js, Express, TypeScript, Better-Auth, Drizzle ORM für PostgreSQL, AWS S3 SDK für MinIO)
 - `packages/shared-types`: gemeinsame Typdefinitionen und Datenverträge (User, Order, BoundingBox, MeshAnalysisResult)
 - `packages/test-assets`: kleine, versionierte Kalibrierobjekte (< 500 KB) für Unit- und Integrationstests
 
@@ -86,6 +98,9 @@ Stand 03.12.2026. Diese Punkte weichen vom Zielbild ab und werden schrittweise a
 - `docker-compose.yml` startet nur `postgres`, `minio` und `adminer`. Container für Nginx, Next.js Web und Express API fehlen noch. Web und API laufen lokal per `npm run dev` bzw. `npm run dev:api`.
 - PostgreSQL (5432), MinIO (9000, Konsole 9001) und Adminer (8080) sind auf den Host gemappt, also von außen erreichbar. Im Zielbild ist nur 443 offen. Adminer und die MinIO-Konsole sind nur für die Entwicklung gedacht.
 - Der erste Frontend-Prototyp liegt noch im Ordner `Frontend/` und nicht in `apps/web`.
+- Die API speichert Uploads vorerst im Dateisystem statt in MinIO (E10). Sie prüft die Datei, bevor sie gespeichert wird.
+- Die Mesh-Prüfung liefert vorerst nur die Zahl der Dreiecke und die Maße (inkl. Passt-in-den-Bauraum). Dichtheit, Eckpunkte und Volumen fehlen noch, der Prüfstatus bleibt `PENDING`.
+- Uploads sind vorerst nur als STL möglich.
 
 ## Pflege dieser Datei
 
