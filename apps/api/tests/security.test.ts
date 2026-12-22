@@ -96,7 +96,6 @@ describe('Anmeldung und Sitzung', () => {
   it('hat alle nicht gebrauchten Better-Auth-Routen geschlossen', async () => {
     const { cookie, email } = await signUp(app);
     const closed: ['get' | 'post', string][] = [
-      ['post', 'update-user'],
       ['post', 'update-session'],
       ['post', 'delete-user'],
       ['post', 'change-email'],
@@ -111,8 +110,6 @@ describe('Anmeldung und Sitzung', () => {
       ['post', 'refresh-token'],
       ['post', 'revoke-session'],
       ['post', 'revoke-sessions'],
-      ['post', 'revoke-other-sessions'],
-      ['get', 'list-sessions'],
       ['get', 'list-accounts'],
       ['get', 'account-info'],
       ['get', 'error?error=x'],
@@ -122,8 +119,8 @@ describe('Anmeldung und Sitzung', () => {
       ['get', 'delete-user/callback'],
     ];
     for (const [method, route] of closed) {
-      const response = await request(app)
-        [method](`/api/v1/auth/${route}`)
+      const url = `/api/v1/auth/${route}`;
+      const response = await request(app)[method](url)
         .set('Origin', ORIGIN)
         .set('Cookie', cookie)
         .send(method === 'post' ? { email, name: 'x' } : undefined);
@@ -153,6 +150,18 @@ describe('Anmeldung und Sitzung', () => {
     expect((await signUpWith({ image: 'javascript:alert(1)' })).status).toBe(200);
     const [user] = await db.select().from(users);
     expect(user.image).toBeNull();
+  });
+
+  it('prüft Name und Bild auch beim Ändern des Kontos', async () => {
+    const { cookie, userId } = await signUp(app);
+    const update = (body: object) =>
+      post('/api/v1/auth/update-user').set('Cookie', cookie).send(body);
+    for (const name of ['', 'x'.repeat(101), 'a\u0000b', 'a\r\nb', 5]) {
+      expect((await update({ name })).status, String(name).slice(0, 20)).toBe(400);
+    }
+    expect((await update({ image: 'javascript:alert(1)' })).status).toBe(200);
+    const [user] = await db.select().from(users).where(eq(users.id, userId));
+    expect(user).toMatchObject({ name: 'Test Person', image: null });
   });
 
   it('beendet beim Passwortwechsel alle anderen Sitzungen', async () => {

@@ -18,21 +18,24 @@ const MAX_NAME_LENGTH = 100;
 const MAX_EMAIL_LENGTH = 254;
 
 // Better-Auth selbst begrenzt weder Name noch E-Mail
-function checkNewUser(name: string, email: string): string {
-  const trimmed = name.trim();
+function checkName(name: unknown): string {
+  const trimmed = typeof name === 'string' ? name.trim() : '';
   if (!trimmed || trimmed.length > MAX_NAME_LENGTH || /\p{Cc}/u.test(trimmed)) {
     throw new APIError('BAD_REQUEST', {
       code: 'INVALID_NAME',
       message: `Der Name braucht 1 bis ${MAX_NAME_LENGTH} Zeichen.`,
     });
   }
+  return trimmed;
+}
+
+function checkEmail(email: string): void {
   if (email.length > MAX_EMAIL_LENGTH) {
     throw new APIError('BAD_REQUEST', {
       code: 'INVALID_EMAIL',
       message: 'Die E-Mail-Adresse ist zu lang.',
     });
   }
-  return trimmed;
 }
 
 export const auth = betterAuth({
@@ -87,8 +90,18 @@ export const auth = betterAuth({
     user: {
       create: {
         // Ein Profilbild gibt es nicht, also auch keine fremden Adressen speichern
-        before: async (user) => ({
-          data: { ...user, name: checkNewUser(user.name, user.email), image: null },
+        before: async (user) => {
+          checkEmail(user.email);
+          return { data: { ...user, name: checkName(user.name), image: null } };
+        },
+      },
+      update: {
+        before: async (changes) => ({
+          data: {
+            ...changes,
+            ...(changes.name !== undefined && { name: checkName(changes.name) }),
+            ...(changes.image !== undefined && { image: null }),
+          },
         }),
       },
     },

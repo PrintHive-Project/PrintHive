@@ -50,7 +50,10 @@ const AUTH_ROUTES = new Set([
   '/sign-in/email',
   '/sign-out',
   '/get-session',
+  '/update-user',
   '/change-password',
+  '/list-sessions',
+  '/revoke-other-sessions',
 ]);
 
 const canonicalAuthRequest: RequestHandler = (req, _res, next) => {
