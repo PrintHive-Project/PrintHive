@@ -1,0 +1,90 @@
+# PrintHive-Staging. Von setup.sh nach /srv/printhive-staging kopiert, Start nur über deploy.sh.
+name: printhive-staging
+
+x-hardening: &hardening
+  restart: unless-stopped
+  # Die Bilder entstehen auf dem Server, nie aus einer Registry ziehen
+  pull_policy: never
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ['no-new-privileges:true']
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: '3'
+
+services:
+  gateway:
+    <<: *hardening
+    pull_policy: missing
+    image: nginxinc/nginx-unprivileged:1.30.6-alpine3.24@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03
+    entrypoint: ['nginx', '-g', 'daemon off;']
+    ports:
+      # Nur Loopback. Zugriff für das Team läuft über "tailscale serve".
+      - '127.0.0.1:18446:8080'
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    tmpfs:
+      - /tmp:size=16m
+    mem_limit: 64m
+    memswap_limit: 64m
+    pids_limit: 100
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:8080/nginx-health']
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    networks: [public, front]
+
+  api:
+    <<: *hardening
+    image: printhive-staging-api:${IMAGE_TAG:?nur ueber deploy.sh}
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?fehlt, setup.sh ausfuehren}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?fehlt, setup.sh ausfuehren}
+      API_URL: ${PUBLIC_URL:?fehlt, setup.sh ausfuehren}
+      WEB_ORIGIN: ${PUBLIC_URL:?fehlt, setup.sh ausfuehren}
+      PORT: '5000'
+      # Genau ein Proxy: nginx schreibt X-Forwarded-For neu, nur mit der Client-Adresse
+      TRUST_PROXY: '1'
+    volumes:
+      - uploads:/uploads
+    tmpfs:
+      - /tmp:size=32m
+    cpus: 2
+    mem_limit: 2560m
+    memswap_limit: 2560m
+    pids_limit: 200
+    stop_grace_period: 15s
+    networks: [front, db]
+
+  web:
+    <<: *hardening
+    image: printhive-staging-web:${IMAGE_TAG:?nur ueber deploy.sh}
+    tmpfs:
+      - /tmp:size=16m
+      - /app/apps/web/.next/cache:size=64m,uid=1000,gid=1000
+    cpus: 1
+    mem_limit: 512m
+    memswap_limit: 512m
+    pids_limit: 100
+    networks: [front]
+
+networks:
+  # Nur für den veröffentlichten Port des Gateways, ohne Weg nach außen
+  public:
+    name: printhive_staging_public
+    driver_opts:
+      com.docker.network.bridge.enable_ip_masquerade: 'false'
+  front:
+    name: printhive_staging_front
+    internal: true
+  # Legt deploy.sh an (intern) und hängt printhive-postgres daran
+  db:
+    name: printhive_staging_db
+    external: true
+
+volumes:
+  uploads:
+    name: printhive_staging_uploads
