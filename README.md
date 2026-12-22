@@ -27,7 +27,10 @@ cp .env.example .env
 # 4. Lokale Infrastruktur starten (PostgreSQL, MinIO, Adminer)
 npm run docker:up
 
-# 5. Entwicklungs-Server starten
+# 5. Gemeinsame Typen bauen (einmalig und nach Typ-Änderungen)
+npm run build -w packages/shared-types
+
+# 6. Entwicklungs-Server starten
 # Frontend (Next.js 16 & Three.js):
 npm run dev
 
