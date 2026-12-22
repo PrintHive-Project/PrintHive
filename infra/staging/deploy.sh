@@ -74,8 +74,11 @@ healthy() {
   return 1
 }
 
+# Bei --force: Container neu anlegen, sonst sieht nginx eine neue nginx.conf nicht
+RECREATE=()
+
 start() { # <image-tag>
-  compose "$1" up -d --wait --wait-timeout 180 --remove-orphans && healthy
+  compose "$1" up -d --wait --wait-timeout 180 --remove-orphans "${RECREATE[@]}" && healthy
 }
 
 # Behält nur den laufenden und den vorherigen Stand, nur eigene Bilder, kein prune
@@ -110,7 +113,10 @@ report_newer_files() {
 main() {
   local force=0 commit current ci hour schema tag image
 
-  [[ "${1:-}" != --force ]] || force=1
+  if [[ "${1:-}" == --force ]]; then
+    force=1
+    RECREATE=(--force-recreate)
+  fi
   [[ "$(id -u)" -eq 0 ]] || die "Bitte als root ausführen."
   [[ -f "$BASE/.env" && -f "$BASE/docker-compose.yml" ]] || die "Zuerst setup.sh ausführen."
   mkdir -p "$STATE"
