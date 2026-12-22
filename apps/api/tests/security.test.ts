@@ -1,4 +1,5 @@
 import { mkdir, readdir, utimes, writeFile } from 'node:fs/promises';
+import { connect, type AddressInfo } from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { inspect } from 'node:util';
@@ -309,6 +310,38 @@ describe('Eingaben', () => {
       const response = await request(app)[method](`/api/v1${url}`).set('Origin', ORIGIN).set('Cookie', cookie);
       expect(response.status, url).toBe(400);
       expect(response.body.error.code).toBe('BAD_REQUEST');
+    }
+  });
+});
+
+describe('Abgebrochene Anfragen', () => {
+  it('füllen das Log nicht mit Stacktraces, echte Fehler bleiben sichtbar', async () => {
+    const server = app.listen(0);
+    const { port } = server.address() as AddressInfo;
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      for (const route of ['sign-in/email', 'sign-up/email']) {
+        const socket = connect(port, '127.0.0.1');
+        const arrived = new Promise((resolve) => server.once('request', resolve));
+        socket.write(
+          `POST /api/v1/auth/${route} HTTP/1.1\r\nHost: localhost\r\nOrigin: ${ORIGIN}\r\n` +
+            'Content-Type: application/json\r\nContent-Length: 500\r\n\r\n{"email":"a'
+        );
+        await arrived;
+        socket.destroy();
+      }
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      expect(errors).not.toHaveBeenCalled();
+
+      vi.spyOn(pool, 'query').mockImplementationOnce(() => {
+        throw new Error('Verbindung weg');
+      });
+      await post('/api/v1/auth/sign-in/email').send({ email: 'a@example.test', password: PASSWORD });
+      expect(errors).toHaveBeenCalled();
+    } finally {
+      vi.restoreAllMocks();
+      server.closeAllConnections();
+      server.close();
     }
   });
 });
