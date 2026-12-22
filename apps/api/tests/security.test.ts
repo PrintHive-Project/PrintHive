@@ -203,7 +203,7 @@ describe('Anmeldung und Sitzung', () => {
       throw new Error('Verbindung weg');
     });
     try {
-      expect((await get('/api/v1/me', cookie)).status).toBe(500);
+      expect((await get('/api/v1/me', cookie)).status).toBe(503);
       expect((await get('/api/v1/auth/get-session', cookie)).status).toBe(500);
       await post('/api/v1/auth/sign-in/email').send({ email, password: PASSWORD });
     } finally {

@@ -58,8 +58,7 @@ async function createOrder(
 }
 
 function send(person: Person, method: 'post' | 'patch', url: string, body: object) {
-  return request(app)
-    [method](`/api/v1${url}`)
+  return request(app)[method](`/api/v1${url}`)
     .set('Origin', ORIGIN)
     .set('Cookie', person.cookie)
     .send(body);

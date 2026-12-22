@@ -112,7 +112,10 @@ describe('Konten', () => {
         patch(first.cookie, second.userId, { role: 'customer' }),
         patch(second.cookie, first.userId, { role: 'customer' }),
       ]);
-      expect(responses.map((response) => response.status).sort()).toEqual([200, 409]);
+      // Der Verlierer scheitert je nach Zeitpunkt an requireRole (403) oder LAST_ADMIN (409)
+      const [won, lost] = responses.map((response) => response.status).sort();
+      expect(won).toBe(200);
+      expect([403, 409]).toContain(lost);
       expect(await db.select().from(users).where(eq(users.role, 'admin'))).toHaveLength(1);
     }
   });
