@@ -87,7 +87,7 @@ Jede Verbindung ist ein Pfeilpaar aus Anfrage und Antwort.
 - **Login (Better-Auth, Drizzle):** Fertige Bibliothek statt Eigenbau (E07). Sitzungen und Passwort-Hashes liegen über Drizzle in PostgreSQL, der Browser bekommt nur ein HttpOnly-Cookie.
 - **PostgreSQL:** Tabellen mit klaren Beziehungen, Prüfergebnisse direkt als JSON, kostenlos.
 - **MinIO:** Speichert die 3D-Dateien so wie ein Ordner am Server, nur mit befristeten Download-Links. Große Dateien bleiben aus der Datenbank draußen, und es kostet nichts.
-- **Eigener Server mit Docker Compose:** Startet alles mit einem einzigen Befehl und verursacht keine laufenden Kosten.
+- **Eigener Server mit Docker Compose** (API-Bild: `apps/api/Dockerfile`, Lasttest: `infra/loadtest`)**:** Startet alles mit einem einzigen Befehl und verursacht keine laufenden Kosten.
 
 ## Monorepo-Struktur
 

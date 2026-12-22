@@ -2,6 +2,7 @@ import type { RequestHandler } from 'express';
 import { fromNodeHeaders } from 'better-auth/node';
 import type { UserRole } from '@printhive/shared-types';
 import { HttpError, asyncHandler } from '../http';
+import { loggable } from '../log';
 import { ACCOUNT_LOCKED_MESSAGE, auth, isLocked } from './auth';
 
 export interface AuthUser {
@@ -25,10 +26,13 @@ function isUserRole(value: unknown): value is UserRole {
 }
 
 export const requireAuth: RequestHandler = asyncHandler(async (req, res, next) => {
-  const { headers, response } = await auth.api.getSession({
-    headers: fromNodeHeaders(req.headers),
-    returnHeaders: true,
-  });
+  const { headers, response } = await auth.api
+    .getSession({ headers: fromNodeHeaders(req.headers), returnHeaders: true })
+    // Ohne gueltige Sitzung kommt null. Ein Fehler heisst: die Datenbank antwortet nicht.
+    .catch((error: unknown) => {
+      console.error('Sitzung nicht pruefbar:', loggable(error));
+      throw new HttpError(503, 'DATABASE_UNAVAILABLE', 'Die Datenbank ist nicht erreichbar.');
+    });
   // Verlaengert Better-Auth die Sitzung, muss das neue Cookie zum Browser
   for (const cookie of headers.getSetCookie()) {
     res.append('Set-Cookie', cookie);
