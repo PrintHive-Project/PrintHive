@@ -51,6 +51,7 @@ Die API liest die `.env` im Repo-Root. `DATABASE_URL` und `BETTER_AUTH_SECRET` s
 | `TRUST_PROXY` | nein | `0` | Anzahl der Proxys davor (hinter Nginx: `1`, sonst teilen sich alle ein Rate-Limit) |
 | `UPLOAD_DIR` | nein | `storage/` im Repo | Ablage der hochgeladenen Dateien |
 | `MAX_UPLOAD_MB` | nein | `100` | größte erlaubte Datei |
+| `MIN_FREE_DISK_GB` | nein | `5` | freie Reserve auf dem Datenträger von `UPLOAD_DIR`; darunter werden Uploads mit 507 `STORAGE_FULL` abgelehnt (`0` = aus) |
 | `BUILD_VOLUME_MM` | nein | `220x220x250` | Bauraum des Druckers |
 | `STORAGE_DRIVER` | nein | `filesystem` | Speicher für Uploads: `filesystem` oder `s3` |
 | `S3_ENDPOINT` | bei `s3` | - | Adresse des S3-Speichers, z. B. `http://localhost:9000` |
@@ -67,6 +68,8 @@ npm run build -w packages/shared-types
 npm run db:migrate -w apps/api             # Tabellen anlegen bzw. aktualisieren
 npm run dev:api
 ```
+
+**Grenzen beim Upload:** Ist die Plattenreserve unterschritten, antwortet die API mit 507 `STORAGE_FULL`. Warten schon 10 Modelle auf die Prüfung, kommt 503 `BUSY` mit `Retry-After`. Beim Start entfernt die API Temp-Dateien unter `UPLOAD_DIR/tmp`, die älter als eine Stunde sind.
 
 **Erster Admin:** Es gibt kein Standard-Konto. Zuerst normal registrieren, dann mit Zugriff auf Server bzw. Datenbank die Rolle setzen (`customer`, `operator` oder `admin`):
 

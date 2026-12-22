@@ -20,6 +20,7 @@ export interface AppOptions {
   signUpLimit?: number;
   uploadLimit?: number;
   maxUploadBytes?: number;
+  minFreeDiskBytes?: number;
   // index.ts reicht den bereits gestarteten Speicher herein
   storage?: FileStorage;
 }
@@ -119,6 +120,7 @@ export function createApp(options: AppOptions = {}): Express {
       storage,
       uploadLimit: options.uploadLimit ?? 30,
       maxUploadBytes: options.maxUploadBytes ?? config.maxUploadBytes,
+      minFreeDiskBytes: options.minFreeDiskBytes ?? config.minFreeDiskBytes,
     })
   );
 

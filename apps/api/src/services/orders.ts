@@ -12,10 +12,11 @@ import { config } from '../config';
 import { db } from '../db/client';
 import { meshResults, orderStatusHistory, orders, users } from '../db/schema';
 import { HttpError } from '../http';
-import { MeshFormatError, analyzeMeshInWorker, type MeshFormat, type MeshReport } from './mesh';
+import { MeshBusyError, MeshFormatError, analyzeMeshInWorker, type MeshFormat, type MeshReport } from './mesh';
 import type { FileStorage } from './storage';
 
 const LIST_LIMIT = 100;
+const BUSY_RETRY_SECONDS = 30;
 const OPERATOR_PAGE_SIZE = 50;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -75,6 +76,15 @@ async function analyze(
   } catch (error) {
     if (error instanceof MeshFormatError) {
       throw new HttpError(422, 'INVALID_MODEL', error.message);
+    }
+    if (error instanceof MeshBusyError) {
+      throw new HttpError(
+        503,
+        'BUSY',
+        'Gerade werden zu viele Modelle geprüft. Bitte versuche es gleich noch einmal.',
+        undefined,
+        BUSY_RETRY_SECONDS
+      );
     }
     console.error('Mesh-Prüfung abgebrochen:', error);
     return {

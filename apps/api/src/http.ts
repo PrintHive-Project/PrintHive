@@ -7,7 +7,8 @@ export class HttpError extends Error {
     readonly status: number,
     readonly code: string,
     message: string,
-    readonly details?: unknown
+    readonly details?: unknown,
+    readonly retryAfterSeconds?: number
   ) {
     super(message);
     this.name = 'HttpError';
@@ -87,6 +88,7 @@ export const errorHandler: ErrorRequestHandler = (error: unknown, req, res, next
   }
   const known = error instanceof HttpError ? error : bodyParserError(error);
   if (known) {
+    if (known.retryAfterSeconds) res.setHeader('Retry-After', String(known.retryAfterSeconds));
     sendError(req, res, known.status, known.code, known.message, known.details);
     return;
   }

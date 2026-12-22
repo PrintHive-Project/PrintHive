@@ -5,13 +5,20 @@ import { MeshFormatError } from './errors';
 import type { BuildVolume, MeshFormat, MeshReport, WorkerInput, WorkerOutput } from './types';
 
 const MAX_WORKERS = 2;
+const MAX_WAITING = 10;
 let activeWorkers = 0;
 const waitQueue: Array<() => void> = [];
+
+export class MeshBusyError extends Error {}
 
 function acquireSlot(): Promise<void> {
   if (activeWorkers < MAX_WORKERS) {
     activeWorkers += 1;
     return Promise.resolve();
+  }
+  // Ohne Grenze stapeln sich Anfragen und Temp-Dateien
+  if (waitQueue.length >= MAX_WAITING) {
+    return Promise.reject(new MeshBusyError('Zu viele Prüfungen warten.'));
   }
   return new Promise<void>((resolve) => {
     waitQueue.push(resolve);
