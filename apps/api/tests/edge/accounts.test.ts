@@ -4,7 +4,7 @@ import request from 'supertest';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../../src/app';
 import { db, pool } from '../../src/db/client';
-import { accounts, users } from '../../src/db/schema';
+import { accounts, orders, users } from '../../src/db/schema';
 import { ORIGIN, PASSWORD, cookieFrom, makeRole, resetDb, signUp } from '../helpers';
 
 const app = createApp();
@@ -120,6 +120,10 @@ describe('Konten', () => {
   it('lässt ein entsperrtes Konto wieder anmelden, die alte Sitzung bleibt ungültig', async () => {
     const admin = await newAdmin();
     const person = await signUp(app);
+    // Auftraege bleiben beim Sperren erhalten
+    await db
+      .insert(orders)
+      .values({ userId: person.userId, fileName: 'a.stl', fileSizeBytes: 1, fileKey: 'a.stl' });
     expect((await patch(admin.cookie, person.userId, { banned: true })).status).toBe(200);
     expect((await signIn(person.email)).status).toBe(403);
     expect((await patch(admin.cookie, person.userId, { banned: false })).status).toBe(200);
@@ -128,5 +132,6 @@ describe('Konten', () => {
     const me = (cookie: string) => request(app).get('/api/v1/me').set('Cookie', cookie);
     expect((await me(cookieFrom(again))).status).toBe(200);
     expect((await me(person.cookie)).status).toBe(401);
+    expect(await db.select().from(orders)).toHaveLength(1);
   });
 });
