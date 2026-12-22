@@ -66,6 +66,10 @@ jobs:
       - name: Build Backend API
         run: npm run build -w apps/api
 
+      # Schlaegt fehl, wenn zu einer Schema-Aenderung die Migration fehlt
+      - name: Check Migrations
+        run: npm run db:generate -w apps/api | tee /dev/stderr | grep "No schema changes"
+
       # MinIO ist eingestellt, silo (frueher pgsty/minio) ist der gepflegte Fork mit S3-Protokoll
       - name: Start S3 Storage
         run: |
