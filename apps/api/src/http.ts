@@ -1,6 +1,7 @@
 import { finished } from 'node:stream';
 import type { ErrorRequestHandler, NextFunction, Request, RequestHandler, Response } from 'express';
 import type { ApiResponse } from '@printhive/shared-types';
+import { loggable } from './log';
 
 export class HttpError extends Error {
   constructor(
@@ -86,12 +87,18 @@ export const errorHandler: ErrorRequestHandler = (error: unknown, req, res, next
     next(error);
     return;
   }
-  const known = error instanceof HttpError ? error : bodyParserError(error);
+  // Der Router wirft URIError bei kaputter Prozent-Kodierung im Pfad
+  const known =
+    error instanceof HttpError
+      ? error
+      : error instanceof URIError
+        ? new HttpError(400, 'BAD_REQUEST', 'Die Anfrage ist ungültig.')
+        : bodyParserError(error);
   if (known) {
     if (known.retryAfterSeconds) res.setHeader('Retry-After', String(known.retryAfterSeconds));
     sendError(req, res, known.status, known.code, known.message, known.details);
     return;
   }
-  console.error('Unerwarteter Fehler:', error);
+  console.error('Unerwarteter Fehler:', loggable(error));
   sendError(req, res, 500, 'INTERNAL_ERROR', 'Es ist ein interner Fehler aufgetreten.');
 };

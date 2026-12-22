@@ -57,7 +57,7 @@ Jede Verbindung ist ein Pfeilpaar aus Anfrage und Antwort.
 | Methode und Pfad | Anmeldung | Zweck |
 | :--- | :--- | :--- |
 | `GET /api/v1/health` | nein | API und Datenbank erreichbar |
-| `/api/v1/auth/*` | teils | Registrieren, Anmelden, Abmelden, Sitzung (Better-Auth) |
+| `/api/v1/auth/*` | teils | Nur Registrieren, Anmelden, Abmelden, Sitzung und Passwort ändern (Better-Auth), alles andere 404 |
 | `GET /api/v1/me` | ja | eigener Benutzer |
 | `POST /api/v1/orders/upload` | ja | STL oder OBJ hochladen, prüfen, Entwurf anlegen |
 | `GET /api/v1/orders` | ja | eigene Aufträge (neueste zuerst, höchstens 100) |

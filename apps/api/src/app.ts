@@ -5,7 +5,7 @@ import { rateLimit } from 'express-rate-limit';
 import { toNodeHandler } from 'better-auth/node';
 import { auth } from './auth/auth';
 import { config } from './config';
-import { HttpError, errorHandler, notFoundHandler, sendError } from './http';
+import { HttpError, asyncHandler, errorHandler, notFoundHandler, sendError } from './http';
 import { healthRouter } from './routes/health';
 import { meRouter } from './routes/me';
 import { createFilesRouter } from './routes/files';
@@ -43,6 +43,16 @@ const checkOrigin: RequestHandler = (req, _res, next) => {
 
 // Better-Auth baut aus Host, Protokoll und Pfad eine neue URL. Damit es genau den Pfad
 // sieht, den auch das Rate-Limit sieht: Pfad muss normalisiert sein, Rest kommt aus der config.
+// Nur diese Better-Auth-Routen braucht die Anwendung, alle anderen gibt es nicht
+const AUTH_ROUTES = new Set([
+  '/ok',
+  '/sign-up/email',
+  '/sign-in/email',
+  '/sign-out',
+  '/get-session',
+  '/change-password',
+]);
+
 const canonicalAuthRequest: RequestHandler = (req, _res, next) => {
   const api = new URL(config.apiUrl);
   const rawPath = req.originalUrl.split('?')[0];
@@ -53,7 +63,7 @@ const canonicalAuthRequest: RequestHandler = (req, _res, next) => {
   } catch {
     path = undefined;
   }
-  if (path !== rawPath) {
+  if (path !== rawPath || !AUTH_ROUTES.has(req.path)) {
     next(new HttpError(404, 'NOT_FOUND', 'Diese Adresse gibt es nicht.'));
     return;
   }
@@ -106,10 +116,13 @@ export function createApp(options: AppOptions = {}): Express {
   app.use('/api/v1/auth/sign-in', authLimiter(options.signInLimit ?? 50, true));
   app.use('/api/v1/auth/sign-up', authLimiter(options.signUpLimit ?? 50, false));
 
+  // Sonst laesst sich mit einer gestohlenen Sitzung das alte Passwort raten
+  app.use('/api/v1/auth/change-password', authLimiter(options.signInLimit ?? 50, true));
+
   app.use('/api/v1/auth', limitAuthBody);
 
   // Better-Auth liest den Body selbst, deshalb vor express.json()
-  app.all('/api/v1/auth/*', toNodeHandler(auth));
+  app.all('/api/v1/auth/*', asyncHandler(toNodeHandler(auth)));
   app.use(express.json());
 
   app.use('/api/v1', healthRouter);

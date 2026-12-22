@@ -85,7 +85,8 @@ npm run user:role -w apps/api -- name@example.com admin
 **Tests:** Sie brauchen eine eigene Datenbank, deren Name auf `_test` endet, weil sie alle Tabellen leeren. `TEST_DATABASE_URL` in der Shell setzen, dann `npm run test -w apps/api`.
 
 **Hinweise fürs Frontend:**
-- Login und Registrierung liegen unter `/api/v1/auth/...` (`sign-up/email`, `sign-in/email`, `sign-out`, `get-session`) und antworten im Better-Auth-Format (bei Fehlern `{ code, message }`), nicht als `ApiResponse`. Ausnahme sind Fehler, die schon vorher entstehen (z. B. Rate-Limit, fremde Herkunft).
+- Login und Registrierung liegen unter `/api/v1/auth/...` (`sign-up/email`, `sign-in/email`, `sign-out`, `get-session`, `change-password`, alle anderen Better-Auth-Routen sind gesperrt und liefern 404) und antworten im Better-Auth-Format (bei Fehlern `{ code, message }`), nicht als `ApiResponse`. Ausnahme sind Fehler, die schon vorher entstehen (z. B. Rate-Limit, fremde Herkunft).
+- Der Name braucht bei der Registrierung 1 bis 100 Zeichen (400 `INVALID_NAME`). Ein Passwortwechsel beendet alle anderen Sitzungen.
 - Alle anderen Routen antworten als `ApiResponse<T>`.
 - `fetch` immer mit `credentials: 'include'`, sonst fehlt das Session-Cookie.
 - Clients ohne Browser (curl, Skripte) müssen bei schreibenden Anfragen den Header `Origin` mit einer erlaubten Adresse mitsenden.

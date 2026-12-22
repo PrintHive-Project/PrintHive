@@ -3,6 +3,7 @@ import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { APIError, createAuthMiddleware, getSessionFromCtx } from 'better-auth/api';
 import { eq } from 'drizzle-orm';
 import { config } from '../config';
+import { loggable } from '../log';
 import { db } from '../db/client';
 import { accounts, sessions, users, verifications } from '../db/schema';
 
@@ -11,6 +12,27 @@ export const ACCOUNT_LOCKED_MESSAGE = 'Dieses Konto ist gesperrt.';
 // Eine abgelaufene Sperre zaehlt nicht
 export function isLocked(user: { banned?: boolean | null; banExpires?: Date | null }): boolean {
   return Boolean(user.banned) && (!user.banExpires || user.banExpires.getTime() > Date.now());
+}
+
+const MAX_NAME_LENGTH = 100;
+const MAX_EMAIL_LENGTH = 254;
+
+// Better-Auth selbst begrenzt weder Name noch E-Mail
+function checkNewUser(name: string, email: string): string {
+  const trimmed = name.trim();
+  if (!trimmed || trimmed.length > MAX_NAME_LENGTH || /\p{Cc}/u.test(trimmed)) {
+    throw new APIError('BAD_REQUEST', {
+      code: 'INVALID_NAME',
+      message: `Der Name braucht 1 bis ${MAX_NAME_LENGTH} Zeichen.`,
+    });
+  }
+  if (email.length > MAX_EMAIL_LENGTH) {
+    throw new APIError('BAD_REQUEST', {
+      code: 'INVALID_EMAIL',
+      message: 'Die E-Mail-Adresse ist zu lang.',
+    });
+  }
+  return trimmed;
 }
 
 export const auth = betterAuth({
@@ -55,9 +77,21 @@ export const auth = betterAuth({
           message: ACCOUNT_LOCKED_MESSAGE,
         });
       }
+      // Wer das Passwort aendert, wirft alle anderen Sitzungen hinaus
+      if (ctx.path === '/change-password') {
+        return { context: { body: { ...ctx.body, revokeOtherSessions: true } } };
+      }
     }),
   },
   databaseHooks: {
+    user: {
+      create: {
+        // Ein Profilbild gibt es nicht, also auch keine fremden Adressen speichern
+        before: async (user) => ({
+          data: { ...user, name: checkNewUser(user.name, user.email), image: null },
+        }),
+      },
+    },
     session: {
       create: {
         before: async (session) => {
@@ -85,4 +119,12 @@ export const auth = betterAuth({
   // Begrenzt wird in app.ts mit express-rate-limit
   rateLimit: { enabled: false },
   telemetry: { enabled: false },
+  logger: {
+    log: (level, message, ...args) => {
+      const write = level === 'error' || level === 'warn' ? level : 'log';
+      console[write](`[Better Auth] ${String(loggable(message))}`, ...args.map(loggable));
+    },
+  },
+  // Sonst gibt better-call unerwartete Fehler selbst und ungefiltert aus
+  onAPIError: { throw: true },
 });
